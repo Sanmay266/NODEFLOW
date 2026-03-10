@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auth Debug - NodeFlow</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 { color: #333; }
+        h2 { color: #666; margin-top: 0; }
+        pre {
+            background: #f0f0f0;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        button:hover { background: #0056b3; }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>🔍 NodeFlow Authentication Debug</h1>
+    
+    <div class="card">
+        <h2>LocalStorage Contents</h2>
+        <pre id="localStorage"></pre>
+        <button onclick="clearStorage()">Clear All Storage</button>
+        <button onclick="location.reload()">Refresh Page</button>
+    </div>
+
+    <div class="card">
+        <h2>Backend Connection Test</h2>
+        <pre id="backendTest">Testing...</pre>
+    </div>
+
+    <div class="card">
+        <h2>Quick Actions</h2>
+        <button onclick="window.location.href='http://localhost:3000'">Go to App</button>
+        <button onclick="window.location.href='http://localhost:3000/login'">Go to Login</button>
+        <button onclick="window.location.href='http://localhost:3000/dashboard'">Go to Dashboard</button>
+    </div>
+
+    <script>
+        // Display localStorage
+        function displayStorage() {
+            const storage = {};
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                storage[key] = localStorage.getItem(key);
+            }
+            document.getElementById('localStorage').textContent = JSON.stringify(storage, null, 2);
+        }
+
+        // Clear storage
+        function clearStorage() {
+            localStorage.clear();
+            sessionStorage.clear();
+            alert('Storage cleared! Refresh the page.');
+            displayStorage();
+        }
+
+        // Test backend
+        async function testBackend() {
+            const output = document.getElementById('backendTest');
+            try {
+                const response = await fetch('http://localhost:4000/api/health');
+                const data = await response.json();
+                output.innerHTML = `<span class="success">✅ Backend is running!</span>\n${JSON.stringify(data, null, 2)}`;
+            } catch (error) {
+                output.innerHTML = `<span class="error">❌ Backend connection failed!</span>\n${error.message}`;
+            }
+        }
+
+        // Run on load
+        displayStorage();
+        testBackend();
+    </script>
+</body>
+</html>

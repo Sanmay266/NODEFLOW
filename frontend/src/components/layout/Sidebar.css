@@ -1,0 +1,342 @@
+/* Collapsible Sidebar Animation System */
+
+/* Base sidebar container with smooth transitions */
+.sidebar-container {
+  transition: width 150ms ease-in-out;
+  will-change: width;
+  flex-shrink: 0; /* Prevent sidebar from shrinking */
+  position: relative;
+  z-index: 100; /* Ensure sidebar is above canvas and other content */
+}
+
+/* Expanded state - full width */
+.sidebar-expanded {
+  width: 256px; /* w-64 equivalent */
+}
+
+/* Collapsed state - minimal width */
+.sidebar-collapsed {
+  width: 64px; /* w-16 equivalent */
+}
+
+/* Text label animations - fade in/out */
+.sidebar-text {
+  transition: opacity 150ms ease-in-out, transform 150ms ease-in-out;
+  will-change: opacity, transform;
+}
+
+/* Hide text labels when collapsed */
+.sidebar-collapsed .sidebar-text {
+  opacity: 0;
+  transform: translateX(-8px);
+  pointer-events: none;
+}
+
+/* Show text labels when expanded */
+.sidebar-expanded .sidebar-text {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+/* Logo text animation */
+.sidebar-logo-text {
+  transition: opacity 150ms ease-in-out, width 150ms ease-in-out;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sidebar-collapsed .sidebar-logo-text {
+  opacity: 0;
+  width: 0;
+}
+
+.sidebar-expanded .sidebar-logo-text {
+  opacity: 1;
+  width: auto;
+}
+
+/* Section labels animation */
+.sidebar-section-label {
+  transition: opacity 150ms ease-in-out, height 150ms ease-in-out, margin 150ms ease-in-out, padding 150ms ease-in-out;
+  overflow: hidden;
+}
+
+.sidebar-collapsed .sidebar-section-label {
+  opacity: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+
+.sidebar-expanded .sidebar-section-label {
+  opacity: 1;
+  height: auto;
+}
+
+/* Section divider for collapsed mode - subtle visual hierarchy */
+.sidebar-section-divider {
+  transition: opacity 150ms ease-in-out, height 150ms ease-in-out, margin 150ms ease-in-out;
+  overflow: hidden;
+}
+
+.sidebar-collapsed .sidebar-section-divider {
+  opacity: 1;
+  height: 1px;
+  margin: 0.5rem 0.75rem;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.sidebar-expanded .sidebar-section-divider {
+  opacity: 0;
+  height: 0;
+  margin: 0;
+}
+
+/* User profile section animations */
+.sidebar-user-profile {
+  transition: all 150ms ease-in-out;
+}
+
+.sidebar-user-info {
+  transition: opacity 150ms ease-in-out, width 150ms ease-in-out;
+  overflow: hidden;
+}
+
+.sidebar-collapsed .sidebar-user-info {
+  opacity: 0;
+  width: 0;
+}
+
+.sidebar-expanded .sidebar-user-info {
+  opacity: 1;
+  width: auto;
+}
+
+/* Ensure avatar stays centered in collapsed mode */
+.sidebar-collapsed .sidebar-user-profile {
+  padding: 0.5rem;
+}
+
+.sidebar-expanded .sidebar-user-profile {
+  padding: 0.625rem;
+}
+
+/* Badge positioning adjustments for collapsed state */
+.sidebar-badge {
+  transition: right 150ms ease-in-out, top 150ms ease-in-out;
+}
+
+.sidebar-collapsed .sidebar-badge {
+  right: 0.25rem; /* right-1 */
+  top: 0.25rem; /* top-1 */
+}
+
+.sidebar-expanded .sidebar-badge {
+  right: 0.75rem; /* right-3 */
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* Smooth hover transitions for interactive elements */
+.sidebar-toggle-button {
+  transition: all 150ms ease-in-out;
+}
+
+.sidebar-toggle-button:hover {
+  transform: scale(1.1);
+}
+
+/* Menu item hover animations */
+.sidebar-menu-item {
+  transition: all 150ms ease-in-out;
+}
+
+.sidebar-menu-item:hover {
+  transform: translateY(-1px);
+}
+
+/* Prevent layout shift during animations */
+.sidebar-container * {
+  box-sizing: border-box;
+}
+
+/* Ensure smooth transitions for content area adjustment */
+.main-content-area {
+  transition: margin-left 150ms ease-in-out;
+  will-change: margin-left;
+}
+
+/* Content area adjustments based on sidebar state - for fixed layouts */
+.content-with-expanded-sidebar-fixed {
+  margin-left: 256px;
+}
+
+.content-with-collapsed-sidebar-fixed {
+  margin-left: 64px;
+}
+
+/* Content area adjustments for flex layouts (used in Dashboard, Templates, WorkflowDesigner) */
+/* Flex layout automatically adjusts - no margin needed */
+/* The transition is handled by the flex-1 property and sidebar width changes */
+/* Note: These classes are reserved for future enhancements if needed */
+
+/* Smooth transitions for flex-based layouts */
+.flex-content-area {
+  transition: all 150ms ease-in-out;
+  will-change: auto;
+}
+
+/* Performance optimizations */
+.sidebar-container,
+.sidebar-text,
+.sidebar-logo-text,
+.sidebar-section-label,
+.sidebar-user-info {
+  backface-visibility: hidden;
+  perspective: 1000px;
+}
+
+/* Tooltip System for Collapsed Mode */
+
+/* Tooltip wrapper - ensures proper positioning context */
+.sidebar-tooltip-wrapper {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+/* Tooltip styles */
+.sidebar-tooltip {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-left: 8px;
+  background: rgba(0, 0, 0, 0.9);
+  color: white;
+  padding: 4px 10px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  z-index: 1000;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  animation: tooltipFadeIn 150ms ease-out;
+}
+
+/* Tooltip arrow (optional enhancement) */
+.sidebar-tooltip::before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 4px solid transparent;
+  border-right-color: rgba(0, 0, 0, 0.9);
+}
+
+/* Tooltip fade-in animation */
+@keyframes tooltipFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+}
+
+/* Accessibility - Reduce motion for users who prefer it */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-container,
+  .sidebar-text,
+  .sidebar-logo-text,
+  .sidebar-section-label,
+  .sidebar-user-info,
+  .sidebar-badge,
+  .sidebar-toggle-button,
+  .sidebar-menu-item,
+  .main-content-area {
+    transition: none;
+  }
+  
+  .sidebar-tooltip {
+    animation: none;
+  }
+}
+
+
+/* ============================================
+   DARK MODE - SIDEBAR
+   ============================================ */
+
+/* Sidebar container */
+.dark .sidebar-container {
+  background: var(--bg-sidebar, #111827);
+  border-color: var(--border-color, #334155);
+}
+
+/* Section divider */
+.dark .sidebar-collapsed .sidebar-section-divider {
+  background: var(--border-color, #334155);
+}
+
+/* Tooltip */
+.dark .sidebar-tooltip {
+  background: var(--bg-elevated, #273449);
+  color: var(--text-primary, #f1f5f9);
+  border: 1px solid var(--border-color, #334155);
+  box-shadow: var(--shadow-lg, 0 10px 15px -3px rgba(0, 0, 0, 0.5));
+}
+
+.dark .sidebar-tooltip::before {
+  border-right-color: var(--bg-elevated, #273449);
+}
+
+/* Menu items */
+.dark .sidebar-menu-item {
+  color: var(--text-secondary, #94a3b8);
+}
+
+.dark .sidebar-menu-item:hover {
+  background: var(--bg-hover, rgba(96, 165, 250, 0.08));
+  color: var(--text-primary, #f1f5f9);
+}
+
+.dark .sidebar-menu-item.active {
+  background: var(--color-primary, #60a5fa);
+  color: white;
+}
+
+/* Toggle button */
+.dark .sidebar-toggle-button {
+  background: var(--bg-elevated, #273449);
+  border-color: var(--border-color, #334155);
+  color: var(--text-secondary, #94a3b8);
+}
+
+.dark .sidebar-toggle-button:hover {
+  background: var(--bg-hover, rgba(96, 165, 250, 0.08));
+  color: var(--text-primary, #f1f5f9);
+  border-color: var(--color-primary, #60a5fa);
+}
+
+/* User profile section */
+.dark .sidebar-user-profile {
+  background: var(--bg-elevated, #273449);
+  border-color: var(--border-color, #334155);
+}
+
+/* Section labels */
+.dark .sidebar-section-label {
+  color: var(--text-muted, #475569);
+}
+
+/* Badge */
+.dark .sidebar-badge {
+  background: var(--color-primary, #60a5fa);
+}

@@ -1,0 +1,41 @@
+# Prometheus Configuration for NodeFlow
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    monitor: 'nodeflow-monitor'
+
+# Alerting configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+
+# Rule files
+rule_files: []
+
+# Scrape configurations
+scrape_configs:
+  # Prometheus self-monitoring
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # NodeFlow application metrics
+  - job_name: 'nodeflow'
+    static_configs:
+      - targets: ['nodeflow:4000']
+    metrics_path: '/api/monitoring/metrics'
+    scrape_interval: 10s
+
+  # Redis metrics (if using redis-exporter)
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis:6379']
+    metrics_path: '/metrics'
+
+  # Nginx metrics (if using nginx-exporter)
+  - job_name: 'nginx'
+    static_configs:
+      - targets: ['nginx:9113']

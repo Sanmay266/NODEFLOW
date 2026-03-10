@@ -1,0 +1,8 @@
+node_modules/
+frontend/node_modules/
+coverage/
+dist/
+build/
+*.min.js
+*.min.css
+package-lock.json

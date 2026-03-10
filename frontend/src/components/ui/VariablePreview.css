@@ -1,0 +1,154 @@
+/**
+ * Variable Preview Tooltip Styles
+ * 
+ * Styling for the preview tooltip that shows variable values on hover.
+ */
+
+/* ============================================
+   TOOLTIP CONTAINER
+   ============================================ */
+
+.variable-preview-tooltip {
+  min-width: 200px;
+  max-width: 400px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15),
+              0 5px 10px -3px rgba(0, 0, 0, 0.1);
+  z-index: 1002;
+  animation: previewFadeIn 0.15s ease-out;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+@keyframes previewFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ============================================
+   HEADER
+   ============================================ */
+
+.variable-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.variable-preview-path {
+  flex: 1;
+  font-size: 0.75rem;
+  font-family: 'SF Mono', 'Fira Code', 'Monaco', monospace;
+  color: #475569;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.variable-preview-type {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-family: 'SF Mono', 'Fira Code', 'Monaco', monospace;
+  color: #8b5cf6;
+  background: #f5f3ff;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  flex-shrink: 0;
+}
+
+/* ============================================
+   CONTENT
+   ============================================ */
+
+.variable-preview-content {
+  padding: 0.75rem;
+}
+
+.variable-preview-value {
+  font-size: 0.8125rem;
+  font-family: 'SF Mono', 'Fira Code', 'Monaco', monospace;
+  color: #1e293b;
+  line-height: 1.5;
+  word-break: break-word;
+  white-space: pre-wrap;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+/* Scrollbar styling for long values */
+.variable-preview-value::-webkit-scrollbar {
+  width: 4px;
+}
+
+.variable-preview-value::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+.variable-preview-value::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 2px;
+}
+
+.variable-preview-value::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.variable-preview-no-data {
+  font-size: 0.8125rem;
+  color: #94a3b8;
+  font-style: italic;
+  text-align: center;
+  padding: 0.5rem 0;
+}
+
+/* ============================================
+   DARK MODE
+   ============================================ */
+
+.dark .variable-preview-tooltip {
+  background: var(--bg-panel, #1e293b);
+  border-color: var(--border-color, #334155);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+}
+
+.dark .variable-preview-header {
+  background: var(--bg-elevated, #273449);
+  border-color: var(--border-color, #334155);
+}
+
+.dark .variable-preview-path {
+  color: var(--text-secondary, #94a3b8);
+}
+
+.dark .variable-preview-type {
+  color: #a78bfa;
+  background: rgba(139, 92, 246, 0.15);
+}
+
+.dark .variable-preview-value {
+  color: var(--text-primary, #f1f5f9);
+}
+
+.dark .variable-preview-value::-webkit-scrollbar-track {
+  background: var(--bg-panel, #1e293b);
+}
+
+.dark .variable-preview-value::-webkit-scrollbar-thumb {
+  background: var(--border-color, #334155);
+}
+
+.dark .variable-preview-no-data {
+  color: var(--text-muted, #475569);
+}

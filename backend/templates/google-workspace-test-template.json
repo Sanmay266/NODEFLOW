@@ -1,0 +1,549 @@
+{
+  "id": "template-google-workspace-integration-test",
+  "name": "Google Workspace Integration Test",
+  "description": "Comprehensive test workflow for Google OAuth integration - tests Gmail, Drive, Sheets, Calendar, Docs, Tasks, Contacts, and Forms",
+  "category": "Integration Testing",
+  "icon": "google",
+  "difficulty": "intermediate",
+  "estimatedTime": "10 min",
+  "tags": [
+    "google",
+    "oauth",
+    "integration",
+    "testing",
+    "gmail",
+    "drive",
+    "sheets",
+    "calendar",
+    "docs",
+    "tasks",
+    "contacts",
+    "forms"
+  ],
+  "useCases": [
+    "Test Google OAuth connection",
+    "Verify all Google node integrations",
+    "Validate credential setup",
+    "End-to-end Google Workspace automation"
+  ],
+  "features": [
+    "Tests 8+ Google services",
+    "Validates OAuth credentials",
+    "Real API interactions",
+    "Comprehensive error handling",
+    "Data flow between Google services"
+  ],
+  "workflow": {
+    "name": "Google Workspace Integration Test",
+    "description": "Test all Google node integrations with your OAuth credentials",
+    "nodes": [
+      {
+        "id": "trigger-1",
+        "type": "manual-trigger",
+        "position": {
+          "x": 100,
+          "y": 400
+        },
+        "data": {
+          "name": "Start Test",
+          "description": "Begin Google integration test",
+          "category": "triggers",
+          "config": {
+            "buttonText": "Test Google Integration",
+            "description": "Start testing all Google Workspace nodes"
+          }
+        }
+      },
+      {
+        "id": "set-1",
+        "type": "set",
+        "position": {
+          "x": 300,
+          "y": 400
+        },
+        "data": {
+          "name": "Test Config",
+          "description": "Set test parameters",
+          "category": "processors",
+          "config": {
+            "mode": "set",
+            "fields": {
+              "testName": "Google Workspace Integration Test",
+              "timestamp": "{{$now}}",
+              "testEmail": "test@example.com",
+              "testSubject": "NodeFlow Integration Test",
+              "testMessage": "This is an automated test from NodeFlow to verify Google OAuth integration is working correctly.",
+              "testFolderName": "NodeFlow Test Folder",
+              "testFileName": "test-document.txt",
+              "testSheetName": "NodeFlow Test Sheet",
+              "testDocName": "NodeFlow Test Document",
+              "testCalendarSummary": "NodeFlow Test Event",
+              "testTaskTitle": "NodeFlow Test Task",
+              "testContactName": "NodeFlow Test Contact"
+            }
+          }
+        }
+      },
+      {
+        "id": "gmail-1",
+        "type": "gmail",
+        "position": {
+          "x": 550,
+          "y": 100
+        },
+        "data": {
+          "name": "Gmail: List Messages",
+          "description": "Test Gmail API - List inbox",
+          "category": "google",
+          "config": {
+            "operation": "list",
+            "maxResults": 5,
+            "labelIds": [
+              "INBOX"
+            ]
+          }
+        }
+      },
+      {
+        "id": "drive-1",
+        "type": "google-drive",
+        "position": {
+          "x": 550,
+          "y": 200
+        },
+        "data": {
+          "name": "Drive: List Files",
+          "description": "Test Drive API - List files",
+          "category": "google",
+          "config": {
+            "operation": "list",
+            "maxResults": 10,
+            "orderBy": "modifiedTime desc"
+          }
+        }
+      },
+      {
+        "id": "sheets-1",
+        "type": "google-sheets",
+        "position": {
+          "x": 550,
+          "y": 300
+        },
+        "data": {
+          "name": "Sheets: Create Test Sheet",
+          "description": "Test Sheets API - Create spreadsheet",
+          "category": "google",
+          "config": {
+            "operation": "create",
+            "title": "{{testSheetName}} - {{timestamp}}"
+          }
+        }
+      },
+      {
+        "id": "calendar-1",
+        "type": "google-calendar",
+        "position": {
+          "x": 550,
+          "y": 400
+        },
+        "data": {
+          "name": "Calendar: List Events",
+          "description": "Test Calendar API - List events",
+          "category": "google",
+          "config": {
+            "operation": "list",
+            "calendarId": "primary",
+            "maxResults": 10,
+            "timeMin": "{{$now}}"
+          }
+        }
+      },
+      {
+        "id": "docs-1",
+        "type": "google-docs",
+        "position": {
+          "x": 550,
+          "y": 500
+        },
+        "data": {
+          "name": "Docs: Create Document",
+          "description": "Test Docs API - Create doc",
+          "category": "google",
+          "config": {
+            "operation": "create",
+            "title": "{{testDocName}} - {{timestamp}}"
+          }
+        }
+      },
+      {
+        "id": "tasks-1",
+        "type": "google-tasks",
+        "position": {
+          "x": 550,
+          "y": 600
+        },
+        "data": {
+          "name": "Tasks: List Task Lists",
+          "description": "Test Tasks API - List task lists",
+          "category": "google",
+          "config": {
+            "operation": "listTaskLists"
+          }
+        }
+      },
+      {
+        "id": "contacts-1",
+        "type": "google-contacts",
+        "position": {
+          "x": 550,
+          "y": 700
+        },
+        "data": {
+          "name": "Contacts: List Contacts",
+          "description": "Test Contacts API - List contacts",
+          "category": "google",
+          "config": {
+            "operation": "list",
+            "maxResults": 10
+          }
+        }
+      },
+      {
+        "id": "forms-1",
+        "type": "google-forms",
+        "position": {
+          "x": 550,
+          "y": 800
+        },
+        "data": {
+          "name": "Forms: List Forms",
+          "description": "Test Forms API - List forms",
+          "category": "google",
+          "config": {
+            "operation": "list"
+          }
+        }
+      },
+      {
+        "id": "merge-1",
+        "type": "merge",
+        "position": {
+          "x": 850,
+          "y": 400
+        },
+        "data": {
+          "name": "Collect Results",
+          "description": "Merge all test results",
+          "category": "flow-control",
+          "config": {
+            "mode": "append",
+            "waitForAll": true
+          }
+        }
+      },
+      {
+        "id": "code-1",
+        "type": "code",
+        "position": {
+          "x": 1100,
+          "y": 400
+        },
+        "data": {
+          "name": "Generate Test Report",
+          "description": "Analyze test results",
+          "category": "processors",
+          "config": {
+            "code": "// Collect all test results\\nconst results = Array.isArray(inputs) ? inputs : [inputs];\\n\\n// Initialize report\\nconst report = {\\n  testName: 'Google Workspace Integration Test',\\n  timestamp: new Date().toISOString(),\\n  totalTests: 8,\\n  passed: 0,\\n  failed: 0,\\n  details: []\\n};\\n\\n// Test result mapping\\nconst testNames = [\\n  'Gmail API',\\n  'Google Drive API',\\n  'Google Sheets API',\\n  'Google Calendar API',\\n  'Google Docs API',\\n  'Google Tasks API',\\n  'Google Contacts API',\\n  'Google Forms API'\\n];\\n\\n// Analyze each result\\nresults.forEach((result, index) => {\\n  const testName = testNames[index] || `Test ${index + 1}`;\\n  \\n  // FIXED: Better success detection - check for error fields AND valid data structure\\n  const hasError = result && (result.error || result.errorMessage || result.errorCode);\\n  const hasValidData = result && (\\n    result.data !== undefined || \\n    result.items !== undefined || \\n    result.id !== undefined ||\\n    result.messages !== undefined ||\\n    result.files !== undefined ||\\n    result.events !== undefined ||\\n    result.tasks !== undefined ||\\n    result.contacts !== undefined ||\\n    result.labels !== undefined ||\\n    result.calendars !== undefined ||\\n    result.documentId !== undefined ||\\n    result.spreadsheetId !== undefined ||\\n    result.taskLists !== undefined ||\\n    result.contactCount !== undefined ||\\n    result.fileCount !== undefined ||\\n    result.eventCount !== undefined ||\\n    result.taskCount !== undefined ||\\n    result.resultCount !== undefined\\n  );\\n  \\n  const isSuccess = !hasError && hasValidData;\\n  \\n  if (isSuccess) {\\n    report.passed++;\\n    \\n    // Determine what kind of data was returned\\n    let dataInfo = 'API call successful';\\n    if (result.items && Array.isArray(result.items)) {\\n      dataInfo = `Returned ${result.items.length} items`;\\n    } else if (result.messages && Array.isArray(result.messages)) {\\n      dataInfo = `Returned ${result.messages.length} messages`;\\n    } else if (result.files && Array.isArray(result.files)) {\\n      dataInfo = `Returned ${result.files.length} files`;\\n    } else if (result.events && Array.isArray(result.events)) {\\n      dataInfo = `Returned ${result.events.length} events`;\\n    } else if (result.tasks && Array.isArray(result.tasks)) {\\n      dataInfo = `Returned ${result.tasks.length} tasks`;\\n    } else if (result.contacts && Array.isArray(result.contacts)) {\\n      dataInfo = `Returned ${result.contacts.length} contacts`;\\n    } else if (result.documentId) {\\n      dataInfo = `Document created: ${result.documentId}`;\\n    } else if (result.spreadsheetId) {\\n      dataInfo = `Spreadsheet created: ${result.spreadsheetId}`;\\n    }\\n    \\n    report.details.push({\\n      service: testName,\\n      status: '✅ PASSED',\\n      message: dataInfo,\\n      hasData: true\\n    });\\n  } else {\\n    report.failed++;\\n    report.details.push({\\n      service: testName,\\n      status: '❌ FAILED',\\n      error: result?.error || result?.errorMessage || 'Unknown error or invalid response',\\n      message: 'Check credentials and API permissions'\\n    });\\n  }\\n});\\n\\n// Calculate success rate\\nreport.successRate = ((report.passed / report.totalTests) * 100).toFixed(1) + '%';\\n\\n// Overall status\\nif (report.passed === report.totalTests) {\\n  report.overallStatus = '✅ ALL TESTS PASSED';\\n  report.message = 'Google OAuth integration is working perfectly! All services are accessible.';\\n} else if (report.passed > 0) {\\n  report.overallStatus = '⚠️ PARTIAL SUCCESS';\\n  report.message = `${report.passed} out of ${report.totalTests} services working. Check failed services for credential or permission issues.`;\\n} else {\\n  report.overallStatus = '❌ ALL TESTS FAILED';\\n  report.message = 'Google OAuth credentials may not be configured correctly. Please check your credential setup.';\\n}\\n\\n// Add recommendations\\nreport.recommendations = [];\\nif (report.failed > 0) {\\n  report.recommendations.push('1. Verify Google OAuth credentials are properly configured');\\n  report.recommendations.push('2. Check that all required API scopes are enabled');\\n  report.recommendations.push('3. Ensure APIs are enabled in Google Cloud Console');\\n  report.recommendations.push('4. Verify the credential is selected in each node configuration');\\n}\\n\\nreturn report;",
+            "timeout": 5000
+          }
+        }
+      },
+      {
+        "id": "if-1",
+        "type": "if-else",
+        "position": {
+          "x": 1350,
+          "y": 400
+        },
+        "data": {
+          "name": "Check Success",
+          "description": "All tests passed?",
+          "category": "flow-control",
+          "config": {
+            "conditionType": "simple",
+            "simpleField": "passed",
+            "simpleOperator": "equals",
+            "simpleValue": "8",
+            "passThrough": true
+          }
+        }
+      },
+      {
+        "id": "set-success",
+        "type": "set",
+        "position": {
+          "x": 1600,
+          "y": 300
+        },
+        "data": {
+          "name": "Success Message",
+          "description": "All integrations working",
+          "category": "processors",
+          "config": {
+            "mode": "add",
+            "fields": {
+              "finalStatus": "SUCCESS",
+              "emoji": "🎉",
+              "summary": "All Google Workspace integrations are working correctly!",
+              "nextSteps": [
+                "You can now use any Google node in your workflows",
+                "The OAuth credential is properly configured",
+                "All API permissions are granted"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "set-failure",
+        "type": "set",
+        "position": {
+          "x": 1600,
+          "y": 500
+        },
+        "data": {
+          "name": "Failure Message",
+          "description": "Some tests failed",
+          "category": "processors",
+          "config": {
+            "mode": "add",
+            "fields": {
+              "finalStatus": "NEEDS_ATTENTION",
+              "emoji": "⚠️",
+              "summary": "Some Google integrations need attention",
+              "troubleshooting": [
+                "Check the test report for specific failures",
+                "Verify OAuth credentials in Credential Manager",
+                "Enable required APIs in Google Cloud Console",
+                "Review API scopes in your OAuth consent screen"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "connections": [
+      {
+        "id": "conn-1",
+        "source": "trigger-1",
+        "target": "set-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-2",
+        "source": "set-1",
+        "target": "gmail-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-3",
+        "source": "set-1",
+        "target": "drive-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-4",
+        "source": "set-1",
+        "target": "sheets-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-5",
+        "source": "set-1",
+        "target": "calendar-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-6",
+        "source": "set-1",
+        "target": "docs-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-7",
+        "source": "set-1",
+        "target": "tasks-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-8",
+        "source": "set-1",
+        "target": "contacts-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-9",
+        "source": "set-1",
+        "target": "forms-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-10",
+        "source": "gmail-1",
+        "target": "merge-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-11",
+        "source": "drive-1",
+        "target": "merge-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-12",
+        "source": "sheets-1",
+        "target": "merge-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-13",
+        "source": "calendar-1",
+        "target": "merge-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-14",
+        "source": "docs-1",
+        "target": "merge-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-15",
+        "source": "tasks-1",
+        "target": "merge-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-16",
+        "source": "contacts-1",
+        "target": "merge-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-17",
+        "source": "forms-1",
+        "target": "merge-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-18",
+        "source": "merge-1",
+        "target": "code-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-19",
+        "source": "code-1",
+        "target": "if-1",
+        "sourceHandle": "output",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-20",
+        "source": "if-1",
+        "target": "set-success",
+        "sourceHandle": "true",
+        "targetHandle": "input"
+      },
+      {
+        "id": "conn-21",
+        "source": "if-1",
+        "target": "set-failure",
+        "sourceHandle": "false",
+        "targetHandle": "input"
+      }
+    ]
+  },
+  "setupInstructions": {
+    "prerequisites": [
+      "1. Google Cloud Project with OAuth 2.0 credentials configured",
+      "2. Required Google APIs enabled (Gmail, Drive, Sheets, Calendar, Docs, Tasks, People, Forms)",
+      "3. OAuth consent screen configured with required scopes",
+      "4. Google OAuth credential created in NodeFlow Credential Manager"
+    ],
+    "credentialSetup": [
+      "1. Go to Credentials page in NodeFlow",
+      "2. Click 'Add Credential' and select 'Google OAuth2'",
+      "3. Enter your Client ID and Client Secret from Google Cloud Console",
+      "4. Complete the OAuth flow to authorize access",
+      "5. Save the credential"
+    ],
+    "templateUsage": [
+      "1. Load this template from the Templates page",
+      "2. For EACH Google node (Gmail, Drive, Sheets, etc.):",
+      "   - Click on the node",
+      "   - In the configuration panel, select your Google OAuth credential",
+      "   - Save the node configuration",
+      "3. Click 'Start Test' to run the workflow",
+      "4. Check the 'Generate Test Report' node output for results"
+    ]
+  },
+  "expectedResults": {
+    "success": {
+      "status": "✅ ALL TESTS PASSED",
+      "passed": 8,
+      "failed": 0,
+      "successRate": "100%",
+      "message": "All Google Workspace services are accessible and working correctly"
+    },
+    "partial": {
+      "status": "⚠️ PARTIAL SUCCESS",
+      "message": "Some services working, others may need additional API enablement or scopes"
+    },
+    "failure": {
+      "status": "❌ ALL TESTS FAILED",
+      "message": "OAuth credentials not configured or APIs not enabled",
+      "commonIssues": [
+        "Credential not selected in node configurations",
+        "APIs not enabled in Google Cloud Console",
+        "Missing required OAuth scopes",
+        "OAuth token expired or revoked"
+      ]
+    }
+  },
+  "troubleshooting": {
+    "credentialIssues": [
+      "Verify credential is saved in Credential Manager",
+      "Check that credential is selected in EACH node",
+      "Re-authenticate if token has expired"
+    ],
+    "apiIssues": [
+      "Enable all required APIs in Google Cloud Console",
+      "Wait a few minutes after enabling APIs",
+      "Check API quotas and limits"
+    ],
+    "scopeIssues": [
+      "Verify OAuth consent screen has all required scopes",
+      "Re-authenticate to grant new scopes",
+      "Check scope requirements in Google OAuth Setup guide"
+    ]
+  }
+}

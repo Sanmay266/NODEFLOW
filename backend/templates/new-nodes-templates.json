@@ -1,0 +1,578 @@
+{
+  "templates": [
+    {
+      "id": "template-slack-notification",
+      "name": "Slack Notification Workflow",
+      "description": "Send formatted notifications to Slack when API data meets certain conditions",
+      "category": "Messaging",
+      "icon": "message-circle",
+      "difficulty": "beginner",
+      "estimatedTime": "5 min",
+      "tags": ["slack", "messaging", "notifications", "api"],
+      "useCases": [
+        "Send alerts to team channels",
+        "Notify on important events",
+        "Integrate with monitoring systems"
+      ],
+      "workflow": {
+        "name": "Slack Notification Workflow",
+        "description": "Fetch data and send Slack notifications",
+        "nodes": [
+          {
+            "id": "trigger-1",
+            "type": "manual-trigger",
+            "position": { "x": 100, "y": 200 },
+            "data": {
+              "name": "Start",
+              "description": "Click to run",
+              "category": "triggers",
+              "config": {}
+            }
+          },
+          {
+            "id": "http-1",
+            "type": "http-request",
+            "position": { "x": 350, "y": 200 },
+            "data": {
+              "name": "Fetch Data",
+              "description": "Get data from API",
+              "category": "actions",
+              "config": {
+                "url": "https://api.example.com/status",
+                "method": "GET"
+              }
+            }
+          },
+          {
+            "id": "slack-1",
+            "type": "slack",
+            "position": { "x": 600, "y": 200 },
+            "data": {
+              "name": "Send to Slack",
+              "description": "Notify team",
+              "category": "messaging",
+              "config": {
+                "webhookUrl": "YOUR_SLACK_WEBHOOK_URL",
+                "message": "Status update: {{inputs.status}}",
+                "username": "NodeFlow Bot"
+              }
+            }
+          }
+        ],
+        "connections": [
+          { "id": "conn-1", "source": "trigger-1", "target": "http-1", "sourceHandle": "trigger", "targetHandle": "input" },
+          { "id": "conn-2", "source": "http-1", "target": "slack-1", "sourceHandle": "success", "targetHandle": "input" }
+        ]
+      }
+    },
+    {
+      "id": "template-discord-webhook",
+      "name": "Discord Rich Notifications",
+      "description": "Send rich embedded messages to Discord with custom formatting",
+      "category": "Messaging",
+      "icon": "message-square",
+      "difficulty": "beginner",
+      "estimatedTime": "5 min",
+      "tags": ["discord", "messaging", "embeds", "notifications"],
+      "useCases": [
+        "Gaming community notifications",
+        "Server status updates",
+        "Event announcements"
+      ],
+      "workflow": {
+        "name": "Discord Rich Notifications",
+        "description": "Send formatted Discord messages with embeds",
+        "nodes": [
+          {
+            "id": "trigger-1",
+            "type": "schedule-trigger",
+            "position": { "x": 100, "y": 200 },
+            "data": {
+              "name": "Every Hour",
+              "description": "Run hourly",
+              "category": "triggers",
+              "config": {
+                "cronExpression": "0 * * * *"
+              }
+            }
+          },
+          {
+            "id": "discord-1",
+            "type": "discord",
+            "position": { "x": 350, "y": 200 },
+            "data": {
+              "name": "Send Discord Message",
+              "description": "Post to Discord",
+              "category": "messaging",
+              "config": {
+                "webhookUrl": "YOUR_DISCORD_WEBHOOK_URL",
+                "content": "Hourly status update",
+                "embedTitle": "System Status",
+                "embedDescription": "All systems operational",
+                "embedColor": "#00FF00"
+              }
+            }
+          }
+        ],
+        "connections": [
+          { "id": "conn-1", "source": "trigger-1", "target": "discord-1", "sourceHandle": "scheduled", "targetHandle": "input" }
+        ]
+      }
+    },
+    {
+      "id": "template-airtable-sync",
+      "name": "Airtable Data Sync",
+      "description": "Fetch data from API and sync to Airtable database",
+      "category": "Integrations",
+      "icon": "database",
+      "difficulty": "intermediate",
+      "estimatedTime": "10 min",
+      "tags": ["airtable", "database", "sync", "api"],
+      "useCases": [
+        "Sync external data to Airtable",
+        "Automated data entry",
+        "CRM integration"
+      ],
+      "workflow": {
+        "name": "Airtable Data Sync",
+        "description": "Sync API data to Airtable",
+        "nodes": [
+          {
+            "id": "trigger-1",
+            "type": "webhook-trigger",
+            "position": { "x": 100, "y": 200 },
+            "data": {
+              "name": "Webhook",
+              "description": "Receive data",
+              "category": "triggers",
+              "config": {
+                "allowedMethods": ["POST"]
+              }
+            }
+          },
+          {
+            "id": "airtable-1",
+            "type": "airtable",
+            "position": { "x": 350, "y": 200 },
+            "data": {
+              "name": "Create Record",
+              "description": "Add to Airtable",
+              "category": "integrations",
+              "config": {
+                "operation": "create",
+                "apiKey": "YOUR_AIRTABLE_API_KEY",
+                "baseId": "YOUR_BASE_ID",
+                "tableName": "Contacts"
+              }
+            }
+          }
+        ],
+        "connections": [
+          { "id": "conn-1", "source": "trigger-1", "target": "airtable-1", "sourceHandle": "webhook", "targetHandle": "input" }
+        ]
+      }
+    },
+    {
+      "id": "template-github-issue-creator",
+      "name": "GitHub Issue Creator",
+      "description": "Automatically create GitHub issues from form submissions or API data",
+      "category": "Integrations",
+      "icon": "git-branch",
+      "difficulty": "intermediate",
+      "estimatedTime": "10 min",
+      "tags": ["github", "issues", "automation", "development"],
+      "useCases": [
+        "Bug report automation",
+        "Feature request tracking",
+        "Customer feedback to issues"
+      ],
+      "workflow": {
+        "name": "GitHub Issue Creator",
+        "description": "Create GitHub issues automatically",
+        "nodes": [
+          {
+            "id": "trigger-1",
+            "type": "webhook-trigger",
+            "position": { "x": 100, "y": 200 },
+            "data": {
+              "name": "Form Webhook",
+              "description": "Receive submissions",
+              "category": "triggers",
+              "config": {}
+            }
+          },
+          {
+            "id": "set-1",
+            "type": "set",
+            "position": { "x": 350, "y": 200 },
+            "data": {
+              "name": "Format Data",
+              "description": "Prepare issue data",
+              "category": "processors",
+              "config": {
+                "mode": "add",
+                "fields": {
+                  "title": "{{inputs.subject}}",
+                  "body": "{{inputs.description}}"
+                }
+              }
+            }
+          },
+          {
+            "id": "github-1",
+            "type": "github",
+            "position": { "x": 600, "y": 200 },
+            "data": {
+              "name": "Create Issue",
+              "description": "Post to GitHub",
+              "category": "integrations",
+              "config": {
+                "operation": "createIssue",
+                "token": "YOUR_GITHUB_TOKEN",
+                "owner": "your-username",
+                "repo": "your-repo"
+              }
+            }
+          }
+        ],
+        "connections": [
+          { "id": "conn-1", "source": "trigger-1", "target": "set-1", "sourceHandle": "webhook", "targetHandle": "input" },
+          { "id": "conn-2", "source": "set-1", "target": "github-1", "sourceHandle": "output", "targetHandle": "input" }
+        ]
+      }
+    },
+    {
+      "id": "template-data-transformation",
+      "name": "Advanced Data Transformation",
+      "description": "Transform, filter, and process data using multiple processor nodes",
+      "category": "Data Processing",
+      "icon": "filter",
+      "difficulty": "intermediate",
+      "estimatedTime": "15 min",
+      "tags": ["transform", "filter", "json", "processing"],
+      "useCases": [
+        "Clean and transform API data",
+        "Filter and aggregate records",
+        "Data pipeline processing"
+      ],
+      "workflow": {
+        "name": "Advanced Data Transformation",
+        "description": "Multi-step data processing pipeline",
+        "nodes": [
+          {
+            "id": "trigger-1",
+            "type": "manual-trigger",
+            "position": { "x": 100, "y": 300 },
+            "data": {
+              "name": "Start",
+              "description": "Click to run",
+              "category": "triggers",
+              "config": {}
+            }
+          },
+          {
+            "id": "http-1",
+            "type": "http-request",
+            "position": { "x": 300, "y": 300 },
+            "data": {
+              "name": "Fetch Users",
+              "description": "Get user data",
+              "category": "actions",
+              "config": {
+                "url": "https://jsonplaceholder.typicode.com/users",
+                "method": "GET"
+              }
+            }
+          },
+          {
+            "id": "json-transform-1",
+            "type": "json-transform",
+            "position": { "x": 500, "y": 300 },
+            "data": {
+              "name": "Extract Fields",
+              "description": "Transform JSON",
+              "category": "processors",
+              "config": {
+                "transformType": "jsonata",
+                "expression": "$[].{name: name, email: email, city: address.city}"
+              }
+            }
+          },
+          {
+            "id": "filter-1",
+            "type": "filter",
+            "position": { "x": 700, "y": 300 },
+            "data": {
+              "name": "Filter Active",
+              "description": "Keep active users",
+              "category": "processors",
+              "config": {
+                "filterType": "field",
+                "field": "city",
+                "value": "New York"
+              }
+            }
+          },
+          {
+            "id": "aggregate-1",
+            "type": "aggregate",
+            "position": { "x": 900, "y": 300 },
+            "data": {
+              "name": "Count Users",
+              "description": "Aggregate results",
+              "category": "processors",
+              "config": {
+                "aggregateMode": "count"
+              }
+            }
+          }
+        ],
+        "connections": [
+          { "id": "conn-1", "source": "trigger-1", "target": "http-1", "sourceHandle": "trigger", "targetHandle": "input" },
+          { "id": "conn-2", "source": "http-1", "target": "json-transform-1", "sourceHandle": "success", "targetHandle": "input" },
+          { "id": "conn-3", "source": "json-transform-1", "target": "filter-1", "sourceHandle": "output", "targetHandle": "input" },
+          { "id": "conn-4", "source": "filter-1", "target": "aggregate-1", "sourceHandle": "output", "targetHandle": "input" }
+        ]
+      }
+    },
+    {
+      "id": "template-custom-code-processor",
+      "name": "Custom Code Data Processor",
+      "description": "Use custom JavaScript code to process and transform data",
+      "category": "Data Processing",
+      "icon": "code",
+      "difficulty": "advanced",
+      "estimatedTime": "10 min",
+      "tags": ["code", "javascript", "custom", "processing"],
+      "useCases": [
+        "Complex data transformations",
+        "Custom business logic",
+        "Advanced calculations"
+      ],
+      "workflow": {
+        "name": "Custom Code Data Processor",
+        "description": "Process data with custom JavaScript",
+        "nodes": [
+          {
+            "id": "trigger-1",
+            "type": "manual-trigger",
+            "position": { "x": 100, "y": 200 },
+            "data": {
+              "name": "Start",
+              "description": "Click to run",
+              "category": "triggers",
+              "config": {}
+            }
+          },
+          {
+            "id": "http-1",
+            "type": "http-request",
+            "position": { "x": 300, "y": 200 },
+            "data": {
+              "name": "Fetch Data",
+              "description": "Get API data",
+              "category": "actions",
+              "config": {
+                "url": "https://jsonplaceholder.typicode.com/posts",
+                "method": "GET"
+              }
+            }
+          },
+          {
+            "id": "code-1",
+            "type": "code",
+            "position": { "x": 500, "y": 200 },
+            "data": {
+              "name": "Process Data",
+              "description": "Custom logic",
+              "category": "processors",
+              "config": {
+                "code": "const posts = inputs.data || inputs;\nconst processed = posts.slice(0, 5).map(post => ({\n  id: post.id,\n  title: post.title.toUpperCase(),\n  wordCount: post.body.split(' ').length\n}));\nreturn { posts: processed, total: processed.length };"
+              }
+            }
+          },
+          {
+            "id": "slack-1",
+            "type": "slack",
+            "position": { "x": 700, "y": 200 },
+            "data": {
+              "name": "Send Results",
+              "description": "Notify team",
+              "category": "messaging",
+              "config": {
+                "webhookUrl": "YOUR_SLACK_WEBHOOK_URL",
+                "message": "Processed {{inputs.total}} posts"
+              }
+            }
+          }
+        ],
+        "connections": [
+          { "id": "conn-1", "source": "trigger-1", "target": "http-1", "sourceHandle": "trigger", "targetHandle": "input" },
+          { "id": "conn-2", "source": "http-1", "target": "code-1", "sourceHandle": "success", "targetHandle": "input" },
+          { "id": "conn-3", "source": "code-1", "target": "slack-1", "sourceHandle": "output", "targetHandle": "input" }
+        ]
+      }
+    },
+    {
+      "id": "template-notion-database-sync",
+      "name": "Notion Database Sync",
+      "description": "Sync data from external sources to Notion databases",
+      "category": "Integrations",
+      "icon": "book",
+      "difficulty": "intermediate",
+      "estimatedTime": "10 min",
+      "tags": ["notion", "database", "sync", "productivity"],
+      "useCases": [
+        "Content management",
+        "Project tracking",
+        "Knowledge base updates"
+      ],
+      "workflow": {
+        "name": "Notion Database Sync",
+        "description": "Sync data to Notion",
+        "nodes": [
+          {
+            "id": "trigger-1",
+            "type": "schedule-trigger",
+            "position": { "x": 100, "y": 200 },
+            "data": {
+              "name": "Daily Sync",
+              "description": "Run daily",
+              "category": "triggers",
+              "config": {
+                "cronExpression": "0 9 * * *"
+              }
+            }
+          },
+          {
+            "id": "http-1",
+            "type": "http-request",
+            "position": { "x": 300, "y": 200 },
+            "data": {
+              "name": "Fetch Data",
+              "description": "Get external data",
+              "category": "actions",
+              "config": {
+                "url": "https://api.example.com/data",
+                "method": "GET"
+              }
+            }
+          },
+          {
+            "id": "split-1",
+            "type": "split",
+            "position": { "x": 500, "y": 200 },
+            "data": {
+              "name": "Split Items",
+              "description": "Process individually",
+              "category": "processors",
+              "config": {
+                "arrayField": "items",
+                "batchSize": 1
+              }
+            }
+          },
+          {
+            "id": "notion-1",
+            "type": "notion",
+            "position": { "x": 700, "y": 200 },
+            "data": {
+              "name": "Create Page",
+              "description": "Add to Notion",
+              "category": "integrations",
+              "config": {
+                "operation": "createPage",
+                "apiKey": "YOUR_NOTION_TOKEN",
+                "databaseId": "YOUR_DATABASE_ID"
+              }
+            }
+          }
+        ],
+        "connections": [
+          { "id": "conn-1", "source": "trigger-1", "target": "http-1", "sourceHandle": "scheduled", "targetHandle": "input" },
+          { "id": "conn-2", "source": "http-1", "target": "split-1", "sourceHandle": "success", "targetHandle": "input" },
+          { "id": "conn-3", "source": "split-1", "target": "notion-1", "sourceHandle": "items", "targetHandle": "input" }
+        ]
+      }
+    },
+    {
+      "id": "template-multi-channel-notification",
+      "name": "Multi-Channel Notification System",
+      "description": "Send notifications to multiple platforms (Slack, Discord) based on conditions",
+      "category": "Messaging",
+      "icon": "bell",
+      "difficulty": "advanced",
+      "estimatedTime": "15 min",
+      "tags": ["slack", "discord", "notifications", "multi-channel"],
+      "useCases": [
+        "Critical alert broadcasting",
+        "Multi-team notifications",
+        "Redundant alerting"
+      ],
+      "workflow": {
+        "name": "Multi-Channel Notification System",
+        "description": "Broadcast to multiple channels",
+        "nodes": [
+          {
+            "id": "trigger-1",
+            "type": "webhook-trigger",
+            "position": { "x": 100, "y": 300 },
+            "data": {
+              "name": "Alert Webhook",
+              "description": "Receive alerts",
+              "category": "triggers",
+              "config": {}
+            }
+          },
+          {
+            "id": "if-1",
+            "type": "if-else",
+            "position": { "x": 300, "y": 300 },
+            "data": {
+              "name": "Check Severity",
+              "description": "Route by priority",
+              "category": "flow-control",
+              "config": {
+                "condition": "inputs.severity === 'critical'"
+              }
+            }
+          },
+          {
+            "id": "slack-1",
+            "type": "slack",
+            "position": { "x": 500, "y": 200 },
+            "data": {
+              "name": "Slack Alert",
+              "description": "Send to Slack",
+              "category": "messaging",
+              "config": {
+                "webhookUrl": "YOUR_SLACK_WEBHOOK_URL",
+                "message": "🚨 CRITICAL: {{inputs.message}}"
+              }
+            }
+          },
+          {
+            "id": "discord-1",
+            "type": "discord",
+            "position": { "x": 500, "y": 400 },
+            "data": {
+              "name": "Discord Alert",
+              "description": "Send to Discord",
+              "category": "messaging",
+              "config": {
+                "webhookUrl": "YOUR_DISCORD_WEBHOOK_URL",
+                "content": "Alert: {{inputs.message}}",
+                "embedColor": "#FFA500"
+              }
+            }
+          }
+        ],
+        "connections": [
+          { "id": "conn-1", "source": "trigger-1", "target": "if-1", "sourceHandle": "webhook", "targetHandle": "input" },
+          { "id": "conn-2", "source": "if-1", "target": "slack-1", "sourceHandle": "true", "targetHandle": "input" },
+          { "id": "conn-3", "source": "if-1", "target": "discord-1", "sourceHandle": "false", "targetHandle": "input" }
+        ]
+      }
+    }
+  ]
+}

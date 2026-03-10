@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Test - NodeFlow</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        h2 {
+            color: #666;
+            margin-top: 0;
+        }
+
+        pre {
+            background: #f0f0f0;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            max-height: 300px;
+        }
+
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        .success {
+            color: green;
+        }
+
+        .error {
+            color: red;
+        }
+
+        .warning {
+            color: orange;
+        }
+
+        input {
+            padding: 8px;
+            margin-right: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 200px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🔍 NodeFlow Network Diagnostic</h1>
+
+    <div class="card">
+        <h2>1. Backend Health Check</h2>
+        <pre id="healthCheck">Checking...</pre>
+    </div>
+
+    <div class="card">
+        <h2>2. Authentication Test</h2>
+        <div>
+            <input type="email" id="testEmail" placeholder="test@example.com" value="test@example.com">
+            <input type="password" id="testPassword" placeholder="password" value="password123">
+            <button onclick="testAuth()">Test Login</button>
+        </div>
+        <pre id="authTest">Click button to test...</pre>
+    </div>
+
+    <div class="card">
+        <h2>3. Workflow Creation Test</h2>
+        <button onclick="testWorkflowCreation()">Test Create Workflow</button>
+        <pre id="workflowTest">Click button to test...</pre>
+    </div>
+
+    <div class="card">
+        <h2>4. Current Browser State</h2>
+        <pre id="browserState"></pre>
+        <button onclick="clearAndReload()">Clear Storage & Reload</button>
+    </div>
+
+    <script>
+        let authToken = null;
+
+        // Display browser state
+        function displayBrowserState() {
+            const state = {
+                localStorage: {},
+                cookies: document.cookie,
+                userAgent: navigator.userAgent
+            };
+
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                state.localStorage[key] = localStorage.getItem(key);
+            }
+
+            document.getElementById('browserState').textContent = JSON.stringify(state, null, 2);
+        }
+
+        // Health check
+        async function checkHealth() {
+            const output = document.getElementById('healthCheck');
+            try {
+                const response = await fetch('http://localhost:4000/api/health');
+                const data = await response.json();
+                output.innerHTML = `<span class="success">✅ Backend is healthy!</span>\n${JSON.stringify(data, null, 2)}`;
+            } catch (error) {
+                output.innerHTML = `<span class="error">❌ Backend connection failed!</span>\n${error.message}`;
+            }
+        }
+
+        // Test authentication
+        async function testAuth() {
+            const output = document.getElementById('authTest');
+            const email = document.getElementById('testEmail').value;
+            const password = document.getElementById('testPassword').value;
+
+            output.textContent = 'Testing authentication...';
+
+            try {
+                // Try to register first
+                try {
+                    await fetch('http://localhost:4000/api/auth/register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email, password })
+                    });
+                } catch (e) {
+                    // Registration might fail if user exists, that's ok
+                }
+
+                // Login
+                const loginResponse = await fetch('http://localhost:4000/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                if (!loginResponse.ok) {
+                    const error = await loginResponse.json();
+                    throw new Error(JSON.stringify(error));
+                }
+
+                const loginData = await loginResponse.json();
+                authToken = loginData.token;
+
+                output.innerHTML = `<span class="success">✅ Login successful!</span>\nToken: ${authToken.substring(0, 30)}...\nUser: ${JSON.stringify(loginData.user, null, 2)}`;
+            } catch (error) {
+                output.innerHTML = `<span class="error">❌ Authentication failed!</span>\n${error.message}`;
+            }
+        }
+
+        // Test workflow creation
+        async function testWorkflowCreation() {
+            const output = document.getElementById('workflowTest');
+
+            if (!authToken) {
+                output.innerHTML = '<span class="warning">⚠️ Please login first (use Test Login button above)</span>';
+                return;
+            }
+
+            output.textContent = 'Creating workflow...';
+
+            try {
+                const response = await fetch('http://localhost:4000/api/workflows', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify({
+                        name: 'Test Workflow',
+                        description: 'Created from diagnostic page',
+                        nodes: [],
+                        connections: []
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(JSON.stringify(error, null, 2));
+                }
+
+                const workflow = await response.json();
+                output.innerHTML = `<span class="success">✅ Workflow created successfully!</span>\n${JSON.stringify(workflow, null, 2)}`;
+            } catch (error) {
+                output.innerHTML = `<span class="error">❌ Workflow creation failed!</span>\n${error.message}`;
+            }
+        }
+
+        // Clear storage
+        function clearAndReload() {
+            localStorage.clear();
+            sessionStorage.clear();
+            location.reload();
+        }
+
+        // Run on load
+        displayBrowserState();
+        checkHealth();
+    </script>
+</body>
+
+</html>

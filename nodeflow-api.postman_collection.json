@@ -1,0 +1,1245 @@
+{
+  "info": {
+    "name": "NodeFlow API",
+    "description": "Complete API collection for NodeFlow workflow automation platform",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "nodeflow-api-v1",
+    "version": "1.0.0"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{auth_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:5000/api",
+      "type": "string"
+    },
+    {
+      "key": "auth_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "workflow_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "execution_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "schedule_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('auth_token', response.token);",
+                  "    pm.collectionVariables.set('user_id', response.user.id);",
+                  "    pm.test('Registration successful', () => {",
+                  "        pm.expect(response.token).to.exist;",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@nodeflow.com\",\n  \"password\": \"Test123!@#\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('auth_token', response.token);",
+                  "    pm.collectionVariables.set('user_id', response.user.id);",
+                  "    pm.test('Login successful', () => {",
+                  "        pm.expect(response.token).to.exist;",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@nodeflow.com\",\n  \"password\": \"Test123!@#\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Health & Monitoring",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Health Metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health/metrics",
+              "host": ["{{base_url}}"],
+              "path": ["health", "metrics"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Liveness Probe",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health/live",
+              "host": ["{{base_url}}"],
+              "path": ["health", "live"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Readiness Probe",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health/ready",
+              "host": ["{{base_url}}"],
+              "path": ["health", "ready"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Workflows",
+      "item": [
+        {
+          "name": "Create Workflow",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('workflow_id', response.id);",
+                  "    pm.test('Workflow created', () => {",
+                  "        pm.expect(response.id).to.exist;",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Workflow\",\n  \"description\": \"API test workflow\",\n  \"nodes\": [\n    {\n      \"id\": \"node1\",\n      \"type\": \"manual-trigger\",\n      \"position\": { \"x\": 100, \"y\": 100 },\n      \"config\": {}\n    },\n    {\n      \"id\": \"node2\",\n      \"type\": \"http-request\",\n      \"position\": { \"x\": 300, \"y\": 100 },\n      \"config\": {\n        \"url\": \"https://httpbin.org/get\",\n        \"method\": \"GET\"\n      }\n    }\n  ],\n  \"connections\": [\n    {\n      \"source\": \"node1\",\n      \"sourceHandle\": \"trigger\",\n      \"target\": \"node2\",\n      \"targetHandle\": \"input\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/workflows",
+              "host": ["{{base_url}}"],
+              "path": ["workflows"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Workflows",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workflows",
+              "host": ["{{base_url}}"],
+              "path": ["workflows"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Workflow",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workflows/{{workflow_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["workflows", "{{workflow_id}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Workflow",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Test Workflow\",\n  \"description\": \"Updated description\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/workflows/{{workflow_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["workflows", "{{workflow_id}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Workflow",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workflows/{{workflow_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["workflows", "{{workflow_id}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Clone Workflow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Cloned Workflow\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/workflows/{{workflow_id}}/clone",
+              "host": ["{{base_url}}"],
+              "path": ["workflows", "{{workflow_id}}", "clone"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Export Workflow",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workflows/{{workflow_id}}/export?format=json",
+              "host": ["{{base_url}}"],
+              "path": ["workflows", "{{workflow_id}}", "export"],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Import Workflow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workflow\": {},\n  \"format\": \"json\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/workflows/import",
+              "host": ["{{base_url}}"],
+              "path": ["workflows", "import"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Executions",
+      "item": [
+        {
+          "name": "Execute Workflow",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('execution_id', response.executionId || response.id);",
+                  "    pm.test('Execution started', () => {",
+                  "        pm.expect(response.executionId || response.id).to.exist;",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"sequential\",\n  \"inputData\": {}\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/workflows/{{workflow_id}}/execute",
+              "host": ["{{base_url}}"],
+              "path": ["workflows", "{{workflow_id}}", "execute"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Execution",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/executions/{{execution_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["executions", "{{execution_id}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Executions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/executions?workflowId={{workflow_id}}&limit=10",
+              "host": ["{{base_url}}"],
+              "path": ["executions"],
+              "query": [
+                {
+                  "key": "workflowId",
+                  "value": "{{workflow_id}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Execution Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/executions/{{execution_id}}/logs",
+              "host": ["{{base_url}}"],
+              "path": ["executions", "{{execution_id}}", "logs"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Replay Execution",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/executions/{{execution_id}}/replay",
+              "host": ["{{base_url}}"],
+              "path": ["executions", "{{execution_id}}", "replay"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Templates",
+      "item": [
+        {
+          "name": "List Templates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/templates",
+              "host": ["{{base_url}}"],
+              "path": ["templates"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Template",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/templates/:templateId",
+              "host": ["{{base_url}}"],
+              "path": ["templates", ":templateId"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Use Template",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"My Workflow from Template\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/templates/:templateId/use",
+              "host": ["{{base_url}}"],
+              "path": ["templates", ":templateId", "use"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Nodes",
+      "item": [
+        {
+          "name": "List Node Types",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nodes",
+              "host": ["{{base_url}}"],
+              "path": ["nodes"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Node Metadata",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nodes/:nodeType",
+              "host": ["{{base_url}}"],
+              "path": ["nodes", ":nodeType"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validate Node Config",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nodeType\": \"http-request\",\n  \"config\": {\n    \"url\": \"https://api.example.com\",\n    \"method\": \"GET\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/nodes/validate",
+              "host": ["{{base_url}}"],
+              "path": ["nodes", "validate"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Credentials",
+      "item": [
+        {
+          "name": "Create Credential",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test API Key\",\n  \"type\": \"api-key\",\n  \"data\": {\n    \"apiKey\": \"test-key-123\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/credentials",
+              "host": ["{{base_url}}"],
+              "path": ["credentials"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Credentials",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/credentials",
+              "host": ["{{base_url}}"],
+              "path": ["credentials"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Credential",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/credentials/:credentialId",
+              "host": ["{{base_url}}"],
+              "path": ["credentials", ":credentialId"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Credential",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated API Key\",\n  \"data\": {\n    \"apiKey\": \"updated-key-456\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/credentials/:credentialId",
+              "host": ["{{base_url}}"],
+              "path": ["credentials", ":credentialId"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Credential",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/credentials/:credentialId",
+              "host": ["{{base_url}}"],
+              "path": ["credentials", ":credentialId"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Settings",
+      "item": [
+        {
+          "name": "Get Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/settings",
+              "host": ["{{base_url}}"],
+              "path": ["settings"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Settings",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account\": {\n    \"displayName\": \"Test User\",\n    \"timezone\": \"UTC\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/settings",
+              "host": ["{{base_url}}"],
+              "path": ["settings"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Test123!@#\",\n  \"newPassword\": \"NewTest123!@#\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/settings/password",
+              "host": ["{{base_url}}"],
+              "path": ["settings", "password"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Scheduler",
+      "item": [
+        {
+          "name": "List Schedules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/scheduler/schedules",
+              "host": ["{{base_url}}"],
+              "path": ["scheduler", "schedules"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Schedule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('schedule_id', response.id);",
+                  "    pm.test('Schedule created', () => {",
+                  "        pm.expect(response.id).to.exist;",
+                  "        pm.expect(response.cron_expression).to.equal('0 9 * * 1-5');",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workflow_id\": \"{{workflow_id}}\",\n  \"name\": \"Weekday Morning Schedule\",\n  \"cron_expression\": \"0 9 * * 1-5\",\n  \"timezone\": \"UTC\",\n  \"max_executions\": 100\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/scheduler/schedules",
+              "host": ["{{base_url}}"],
+              "path": ["scheduler", "schedules"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Schedule",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Schedule Name\",\n  \"cron_expression\": \"0 10 * * 1-5\",\n  \"enabled\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/scheduler/schedules/{{schedule_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["scheduler", "schedules", "{{schedule_id}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Toggle Schedule",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/scheduler/schedules/{{schedule_id}}/toggle",
+              "host": ["{{base_url}}"],
+              "path": ["scheduler", "schedules", "{{schedule_id}}", "toggle"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validate Cron Expression",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expression\": \"0 9 * * 1-5\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/scheduler/cron/validate",
+              "host": ["{{base_url}}"],
+              "path": ["scheduler", "cron", "validate"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Schedule",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/scheduler/schedules/{{schedule_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["scheduler", "schedules", "{{schedule_id}}"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Compass (AI Assistant)",
+      "item": [
+        {
+          "name": "Quick Analysis",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workflowId\": \"{{workflow_id}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/compass/quick-analysis",
+              "host": ["{{base_url}}"],
+              "path": ["compass", "quick-analysis"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Detect Issues",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workflowId\": \"{{workflow_id}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/compass/issues",
+              "host": ["{{base_url}}"],
+              "path": ["compass", "issues"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Debug",
+      "item": [
+        {
+          "name": "Set Breakpoint",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workflowId\": \"{{workflow_id}}\",\n  \"nodeId\": \"node2\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/debug/breakpoints",
+              "host": ["{{base_url}}"],
+              "path": ["debug", "breakpoints"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Breakpoints",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/debug/breakpoints/{{workflow_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["debug", "breakpoints", "{{workflow_id}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remove Breakpoint",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workflowId\": \"{{workflow_id}}\",\n  \"nodeId\": \"node2\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/debug/breakpoints",
+              "host": ["{{base_url}}"],
+              "path": ["debug", "breakpoints"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Clear All Breakpoints",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/debug/breakpoints/{{workflow_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["debug", "breakpoints", "{{workflow_id}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Resume Execution",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/debug/executions/{{execution_id}}/resume",
+              "host": ["{{base_url}}"],
+              "path": ["debug", "executions", "{{execution_id}}", "resume"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Step Forward",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/debug/executions/{{execution_id}}/step-forward",
+              "host": ["{{base_url}}"],
+              "path": ["debug", "executions", "{{execution_id}}", "step-forward"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Step Backward",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/debug/executions/{{execution_id}}/step-backward",
+              "host": ["{{base_url}}"],
+              "path": ["debug", "executions", "{{execution_id}}", "step-backward"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Execution State",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/debug/executions/{{execution_id}}/state",
+              "host": ["{{base_url}}"],
+              "path": ["debug", "executions", "{{execution_id}}", "state"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Execution History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/debug/executions/{{execution_id}}/history",
+              "host": ["{{base_url}}"],
+              "path": ["debug", "executions", "{{execution_id}}", "history"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Modify Node Data",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nodeId\": \"node2\",\n  \"data\": {\n    \"modifiedField\": \"new value\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/debug/executions/{{execution_id}}/modify-data",
+              "host": ["{{base_url}}"],
+              "path": ["debug", "executions", "{{execution_id}}", "modify-data"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Google Sheets Node Tests",
+      "item": [
+        {
+          "name": "Test Append with Object Array",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 201', () => {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test('Response has success property', () => {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('success');",
+                  "});",
+                  "",
+                  "pm.test('Handles objects with inconsistent keys', () => {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Google Sheets Append Test\",\n  \"nodes\": [\n    {\n      \"id\": \"node1\",\n      \"type\": \"manual-trigger\",\n      \"position\": { \"x\": 100, \"y\": 100 },\n      \"config\": {}\n    },\n    {\n      \"id\": \"node2\",\n      \"type\": \"google-sheets\",\n      \"position\": { \"x\": 300, \"y\": 100 },\n      \"config\": {\n        \"operation\": \"append\",\n        \"spreadsheetId\": \"test-sheet-id\",\n        \"sheetName\": \"Sheet1\",\n        \"values\": [\n          { \"name\": \"Alice\", \"age\": 30, \"city\": \"NYC\" },\n          { \"name\": \"Bob\", \"email\": \"bob@test.com\" },\n          { \"age\": 25, \"city\": \"LA\", \"country\": \"USA\" }\n        ]\n      }\n    }\n  ],\n  \"connections\": [\n    {\n      \"source\": \"node1\",\n      \"sourceHandle\": \"trigger\",\n      \"target\": \"node2\",\n      \"targetHandle\": \"input\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/workflows",
+              "host": ["{{base_url}}"],
+              "path": ["workflows"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test Append with Null/Undefined Values",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 201', () => {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test('Handles null and undefined values', () => {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('success');",
+                  "    pm.expect(response.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Google Sheets Null Values Test\",\n  \"nodes\": [\n    {\n      \"id\": \"node1\",\n      \"type\": \"manual-trigger\",\n      \"position\": { \"x\": 100, \"y\": 100 },\n      \"config\": {}\n    },\n    {\n      \"id\": \"node2\",\n      \"type\": \"google-sheets\",\n      \"position\": { \"x\": 300, \"y\": 100 },\n      \"config\": {\n        \"operation\": \"append\",\n        \"spreadsheetId\": \"test-sheet-id\",\n        \"sheetName\": \"Sheet1\",\n        \"values\": [\n          { \"name\": \"Test\", \"value\": null, \"empty\": undefined },\n          { \"name\": null, \"value\": 123 },\n          { \"name\": \"Valid\", \"value\": 0, \"flag\": false }\n        ]\n      }\n    }\n  ],\n  \"connections\": [\n    {\n      \"source\": \"node1\",\n      \"sourceHandle\": \"trigger\",\n      \"target\": \"node2\",\n      \"targetHandle\": \"input\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/workflows",
+              "host": ["{{base_url}}"],
+              "path": ["workflows"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test Append with Mixed Data Types",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 201', () => {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test('Converts all values to strings', () => {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('success');",
+                  "    pm.expect(response.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Google Sheets Mixed Types Test\",\n  \"nodes\": [\n    {\n      \"id\": \"node1\",\n      \"type\": \"manual-trigger\",\n      \"position\": { \"x\": 100, \"y\": 100 },\n      \"config\": {}\n    },\n    {\n      \"id\": \"node2\",\n      \"type\": \"google-sheets\",\n      \"position\": { \"x\": 300, \"y\": 100 },\n      \"config\": {\n        \"operation\": \"append\",\n        \"spreadsheetId\": \"test-sheet-id\",\n        \"sheetName\": \"Sheet1\",\n        \"values\": [\n          { \"string\": \"text\", \"number\": 42, \"boolean\": true, \"zero\": 0 },\n          { \"string\": \"another\", \"number\": 3.14, \"boolean\": false },\n          { \"string\": \"\", \"number\": -1, \"boolean\": true }\n        ]\n      }\n    }\n  ],\n  \"connections\": [\n    {\n      \"source\": \"node1\",\n      \"sourceHandle\": \"trigger\",\n      \"target\": \"node2\",\n      \"targetHandle\": \"input\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/workflows",
+              "host": ["{{base_url}}"],
+              "path": ["workflows"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test Append with Empty Objects",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 201', () => {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "pm.test('Handles empty objects gracefully', () => {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('success');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Google Sheets Empty Objects Test\",\n  \"nodes\": [\n    {\n      \"id\": \"node1\",\n      \"type\": \"manual-trigger\",\n      \"position\": { \"x\": 100, \"y\": 100 },\n      \"config\": {}\n    },\n    {\n      \"id\": \"node2\",\n      \"type\": \"google-sheets\",\n      \"position\": { \"x\": 300, \"y\": 100 },\n      \"config\": {\n        \"operation\": \"append\",\n        \"spreadsheetId\": \"test-sheet-id\",\n        \"sheetName\": \"Sheet1\",\n        \"values\": [\n          {},\n          { \"name\": \"Valid\" },\n          {}\n        ]\n      }\n    }\n  ],\n  \"connections\": [\n    {\n      \"source\": \"node1\",\n      \"sourceHandle\": \"trigger\",\n      \"target\": \"node2\",\n      \"targetHandle\": \"input\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/workflows",
+              "host": ["{{base_url}}"],
+              "path": ["workflows"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

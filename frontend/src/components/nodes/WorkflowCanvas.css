@@ -1,0 +1,1150 @@
+/* ReactFlow Canvas Styling */
+.react-flow-wrapper {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.reactflow-wrapper {
+  flex: 1;
+  height: 100%;
+  width: 100%;
+  position: relative;
+}
+
+/* Fix for ReactFlow container */
+.react-flow {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 400px;
+}
+
+/* Ensure ReactFlow viewport is visible */
+.react-flow__viewport {
+  width: 100%;
+  height: 100%;
+}
+
+.react-flow__renderer {
+  width: 100%;
+  height: 100%;
+}
+
+/* Ensure proper sizing for the canvas container */
+.workflow-canvas-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+/* Node styling improvements */
+.react-flow__node {
+  cursor: pointer;
+  transition: none; /* Disable transitions to prevent glitching */
+  border-radius: 12px !important;
+  overflow: visible !important; /* Allow toolbar to overflow outside node bounds */
+  /* Remove any default borders - let custom node handle it */
+  border: none !important;
+  background: transparent !important; /* Let custom node handle background */
+  box-shadow: none !important; /* Let custom node handle shadow */
+}
+
+/* Double border effect for nodes */
+.react-flow__node > div {
+  box-shadow: 
+    0 0 0 1px rgba(0, 0, 0, 0.05),
+    0 0 0 3px rgba(255, 255, 255, 1),
+    0 0 0 4px rgba(0, 0, 0, 0.08) !important;
+}
+
+.react-flow__node:hover > div {
+  box-shadow: 
+    0 0 0 1px rgba(59, 130, 246, 0.1),
+    0 0 0 3px rgba(255, 255, 255, 1),
+    0 0 0 4px rgba(59, 130, 246, 0.3),
+    0 4px 12px rgba(0, 0, 0, 0.1) !important;
+}
+
+.react-flow__node.selected > div {
+  box-shadow: 
+    0 0 0 1px rgba(59, 130, 246, 0.2),
+    0 0 0 3px rgba(255, 255, 255, 1),
+    0 0 0 4px rgba(59, 130, 246, 0.5),
+    0 4px 16px rgba(59, 130, 246, 0.2) !important;
+}
+
+.react-flow__node:hover {
+  box-shadow: none !important; /* Custom node handles hover shadow */
+  transform: none; /* Disable transform to prevent glitching */
+  z-index: 40 !important; /* Ensure hover toolbar is visible */
+}
+
+/* Selected node - remove default ReactFlow border, let custom node handle it */
+.react-flow__node.selected {
+  box-shadow: none !important;
+  z-index: 41 !important; /* Slightly higher when selected */
+}
+
+/* Remove default ReactFlow selection outline */
+.react-flow__node.selected > div {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Dragging state */
+.react-flow__node.dragging {
+  opacity: 0.9;
+  transform: none; /* Disable transform to prevent glitching */
+  box-shadow: none !important; /* Let custom node handle shadow */
+  z-index: 50 !important; /* Higher when dragging */
+}
+
+/* Ensure nodrag elements don't interfere with clicks */
+.nodrag, .nopan {
+  pointer-events: auto !important;
+  user-select: none;
+}
+
+/* Node action buttons - ensure they're always clickable */
+.nodrag button,
+.nopan button {
+  pointer-events: auto !important;
+  cursor: pointer !important;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+/* Handle styling */
+.react-flow__handle {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #555;
+  transition: all 0.2s ease;
+}
+
+.react-flow__handle:hover {
+  width: 12px;
+  height: 12px;
+  background: #2563eb;
+}
+
+.react-flow__handle-connecting {
+  background: #2563eb;
+}
+
+.react-flow__handle-valid {
+  background: #10b981;
+}
+
+/* Edge styling */
+.react-flow__edge-path {
+  stroke-width: 2;
+  stroke: #b1b1b7;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: #2563eb;
+  stroke-width: 3;
+}
+
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke: #2563eb;
+}
+
+/* Controls styling */
+.react-flow__controls {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background: white;
+  border: none;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.react-flow__controls-button:hover {
+  background: #f3f4f6;
+}
+
+.react-flow__controls-button:last-child {
+  border-bottom: none;
+}
+
+/* MiniMap styling */
+.react-flow__minimap {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+/* Background pattern */
+.react-flow__background {
+  background-color: #f8fafc;
+}
+
+/* Grid dots styling */
+.react-flow__background-pattern {
+  opacity: 0.5;
+}
+
+/* Canvas pane styling */
+.react-flow__pane {
+  cursor: grab;
+}
+
+.react-flow__pane:active {
+  cursor: grabbing;
+}
+
+/* Attribution */
+.react-flow__attribution {
+  display: none;
+}
+
+/* Fix for node dragging */
+.react-flow__node-default,
+.react-flow__node-input,
+.react-flow__node-output {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: white;
+  font-size: 12px;
+}
+
+/* Prevent text selection during drag */
+.react-flow__node {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+/* Fix for node position jumping */
+.react-flow__node {
+  pointer-events: all;
+}
+
+.react-flow__node.dragging {
+  opacity: 0.5;
+}
+
+/* Pulse animation for running status */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* ===== NODE STATUS ANIMATIONS ===== */
+
+/* CRITICAL FIX: Reduce animation complexity to prevent twitching
+   - Use transform: translateZ(0) to force GPU acceleration
+   - Avoid scale transforms that cause layout recalculation
+   - Use opacity-only animations where possible */
+
+/* Subtle pulse for running nodes - simplified to prevent twitching */
+@keyframes pulse-subtle {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 2s ease-in-out infinite;
+  will-change: opacity;
+  transform: translateZ(0); /* Force GPU layer */
+}
+
+/* Shimmer effect for running state */
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.animate-shimmer {
+  animation: shimmer 2s linear infinite;
+}
+
+/* Success flash animation */
+@keyframes success-flash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(34, 197, 94, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+  }
+}
+
+.animate-success-flash {
+  animation: success-flash 0.6s ease-out;
+}
+
+/* Error shake animation - reduced intensity to prevent visual jarring */
+@keyframes error-shake {
+  0%, 100% {
+    transform: translateX(0) translateZ(0);
+  }
+  25%, 75% {
+    transform: translateX(-1px) translateZ(0);
+  }
+  50% {
+    transform: translateX(1px) translateZ(0);
+  }
+}
+
+.animate-error-shake {
+  animation: error-shake 0.3s ease-in-out;
+  will-change: transform;
+}
+
+/* Running border animation */
+@keyframes running-border {
+  0% {
+    border-color: rgba(59, 130, 246, 0.5);
+  }
+  50% {
+    border-color: rgba(99, 102, 241, 0.8);
+  }
+  100% {
+    border-color: rgba(59, 130, 246, 0.5);
+  }
+}
+
+.animate-running-border {
+  animation: running-border 1.5s ease-in-out infinite;
+}
+
+/* Glow effect for active nodes */
+@keyframes glow {
+  0%, 100% {
+    box-shadow: 0 0 5px rgba(59, 130, 246, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+  }
+}
+
+.animate-glow {
+  animation: glow 2s ease-in-out infinite;
+}
+
+/* Status dot pulse - simplified */
+@keyframes dot-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.animate-dot-pulse {
+  animation: dot-pulse 1s ease-in-out infinite;
+  will-change: opacity;
+}
+
+/* Progress bar animation */
+@keyframes progress-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-progress {
+  animation: progress-indeterminate 1.5s ease-in-out infinite;
+}
+
+/* Node status-specific styles - DISABLED to prevent twitching
+   Status is now shown via border color and icons, not animations */
+.react-flow__node[data-status="running"] {
+  /* animation: pulse-subtle 2s ease-in-out infinite; */
+}
+
+.react-flow__node[data-status="success"] {
+  /* animation: success-flash 0.6s ease-out; */
+}
+
+.react-flow__node[data-status="error"] {
+  /* animation: error-shake 0.5s ease-in-out; */
+}
+
+/* CRITICAL: Disable ALL animations during rapid state updates
+   Add this class to the canvas wrapper during execution */
+.executing-workflow .react-flow__node,
+.executing-workflow .react-flow__edge {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Re-enable only essential visual feedback during execution */
+.executing-workflow .react-flow__node .animate-spin {
+  animation: spin 1s linear infinite !important;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Edge animations for data flow - simplified to reduce twitching */
+@keyframes flow {
+  0% {
+    stroke-dashoffset: 24;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes flow-fast {
+  0% {
+    stroke-dashoffset: 20;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Removed pulse-edge animation - was causing visual twitching */
+
+.react-flow__edge.animated .react-flow__edge-path {
+  stroke-dasharray: 5;
+  animation: flow 0.5s linear infinite;
+  will-change: stroke-dashoffset;
+}
+
+/* Running edge style - data being generated (simplified) */
+.react-flow__edge[data-status="running"] .react-flow__edge-path,
+.react-flow__edge.animated[style*="3b82f6"] .react-flow__edge-path {
+  stroke: #3b82f6 !important;
+  stroke-width: 3 !important;
+  stroke-dasharray: 8, 4 !important;
+  animation: flow 0.4s linear infinite !important;
+}
+
+/* Transferring edge style - data flowing to next node */
+.react-flow__edge[data-status="transferring"] .react-flow__edge-path,
+.react-flow__edge.animated[style*="22c55e"] .react-flow__edge-path {
+  stroke: #22c55e !important;
+  stroke-width: 3 !important;
+  stroke-dasharray: 10, 5 !important;
+  animation: flow-fast 0.3s linear infinite !important;
+}
+
+/* Success edge style - data transferred successfully */
+.react-flow__edge[data-status="success"] .react-flow__edge-path {
+  stroke: #22c55e !important;
+  stroke-width: 2 !important;
+  transition: stroke 0.3s ease, stroke-width 0.3s ease;
+}
+
+/* Error edge style */
+.react-flow__edge[data-status="error"] .react-flow__edge-path {
+  stroke: #ef4444 !important;
+  stroke-width: 2 !important;
+}
+
+/* Edge glow effect for active data flow */
+.react-flow__edge.animated .react-flow__edge-path {
+  filter: drop-shadow(0 0 3px currentColor);
+}
+
+/* ===== DRAG & DROP IMPROVEMENTS ===== */
+
+/* Drop zone indicator */
+.react-flow__pane.drop-target {
+  background-color: rgba(59, 130, 246, 0.05) !important;
+}
+
+/* Drop preview ghost */
+.node-drop-preview {
+  position: absolute;
+  width: 200px;
+  height: 80px;
+  border: 2px dashed #3b82f6;
+  border-radius: 12px;
+  background: rgba(59, 130, 246, 0.1);
+  pointer-events: none;
+  z-index: 1000;
+  animation: drop-preview-pulse 1s ease-in-out infinite;
+}
+
+@keyframes drop-preview-pulse {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+}
+
+/* Alignment guides */
+.alignment-guide {
+  position: absolute;
+  background: #3b82f6;
+  z-index: 999;
+  pointer-events: none;
+}
+
+.alignment-guide.horizontal {
+  height: 1px;
+  left: 0;
+  right: 0;
+}
+
+.alignment-guide.vertical {
+  width: 1px;
+  top: 0;
+  bottom: 0;
+}
+
+/* Snap indicator */
+.snap-indicator {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: #3b82f6;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1000;
+  pointer-events: none;
+  animation: snap-pulse 0.3s ease-out;
+}
+
+@keyframes snap-pulse {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2);
+    opacity: 0;
+  }
+}
+
+/* ===== VISUAL FEEDBACK ANIMATIONS ===== */
+
+/* Toast slide in from right */
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 0.3s ease-out;
+}
+
+/* Button press effect */
+.btn-press:active {
+  transform: scale(0.95);
+  transition: transform 0.1s ease;
+}
+
+/* Hover lift effect */
+.hover-lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Focus ring */
+.focus-ring:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+}
+
+/* Smooth color transitions */
+.transition-colors-smooth {
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Scale on hover */
+.hover-scale:hover {
+  transform: scale(1.05);
+  transition: transform 0.2s ease;
+}
+
+/* Fade in */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
+}
+
+/* Bounce */
+@keyframes bounce-subtle {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-bounce-subtle {
+  animation: bounce-subtle 0.5s ease-in-out;
+}
+
+/* Ripple effect */
+@keyframes ripple {
+  0% {
+    transform: scale(0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+.ripple-effect {
+  position: relative;
+  overflow: hidden;
+}
+
+.ripple-effect::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  pointer-events: none;
+}
+
+.ripple-effect:active::after {
+  animation: ripple 0.6s ease-out;
+}
+
+/* Loading spinner */
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+/* Skeleton shimmer (enhanced) */
+@keyframes shimmer-enhanced {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #f0f0f0 0%,
+    #f8f8f8 50%,
+    #f0f0f0 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer-enhanced 1.5s ease-in-out infinite;
+}
+
+/* Success checkmark animation */
+@keyframes checkmark {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-checkmark {
+  stroke-dasharray: 100;
+  animation: checkmark 0.5s ease-out forwards;
+}
+
+/* Error shake (enhanced) */
+@keyframes shake-enhanced {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  10%, 30%, 50%, 70%, 90% {
+    transform: translateX(-4px);
+  }
+  20%, 40%, 60%, 80% {
+    transform: translateX(4px);
+  }
+}
+
+.animate-shake {
+  animation: shake-enhanced 0.5s ease-in-out;
+}
+
+/* Notification badge pulse */
+@keyframes badge-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.8;
+  }
+}
+
+.animate-badge-pulse {
+  animation: badge-pulse 2s ease-in-out infinite;
+}
+
+/* Smooth transitions for all interactive elements */
+button, a, input, select, textarea {
+  transition: all 0.2s ease;
+}
+
+/* Disabled state */
+[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Loading state */
+.loading {
+  position: relative;
+  pointer-events: none;
+}
+
+.loading::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border: 2px solid #f3f3f3;
+  border-top: 2px solid #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+/* Grid snap visual feedback */
+.react-flow__node.snapping {
+  transition: none !important;
+}
+
+/* Improved handle styling for connections */
+.react-flow__handle {
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 50% !important;
+  border: 2px solid #94a3b8 !important;
+  background: white !important;
+  transition: all 0.15s ease !important;
+}
+
+.react-flow__handle:hover {
+  width: 12px !important;
+  height: 12px !important;
+  border-color: #3b82f6 !important;
+  background: #eff6ff !important;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2) !important;
+}
+
+.react-flow__handle.connecting {
+  background: #3b82f6 !important;
+  border-color: #3b82f6 !important;
+}
+
+.react-flow__handle.valid {
+  background: #22c55e !important;
+  border-color: #22c55e !important;
+}
+
+/* Connection line styling */
+.react-flow__connection-line {
+  stroke: #3b82f6 !important;
+  stroke-width: 2 !important;
+  stroke-dasharray: 5 !important;
+}
+
+/* Edge hover effect */
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke: #3b82f6 !important;
+  stroke-width: 3 !important;
+}
+
+/* Selection box styling */
+.react-flow__selection {
+  background: rgba(59, 130, 246, 0.08) !important;
+  border: 1px solid rgba(59, 130, 246, 0.4) !important;
+  border-radius: 4px !important;
+}
+
+/* Multi-select nodes - remove default border */
+.react-flow__node.selected.selectable {
+  box-shadow: none !important;
+}
+
+/* Minimap styling improvements */
+.react-flow__minimap {
+  background: white !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+  border: 1px solid #e5e7eb !important;
+  overflow: hidden !important;
+}
+
+.react-flow__minimap-mask {
+  fill: rgba(59, 130, 246, 0.1) !important;
+}
+
+/* Controls styling improvements */
+.react-flow__controls {
+  border-radius: 12px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+  border: 1px solid #e5e7eb !important;
+  overflow: hidden !important;
+}
+
+.react-flow__controls-button {
+  background: white !important;
+  border: none !important;
+  border-bottom: 1px solid #f3f4f6 !important;
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.react-flow__controls-button:hover {
+  background: #f8fafc !important;
+}
+
+.react-flow__controls-button:last-child {
+  border-bottom: none !important;
+}
+
+.react-flow__controls-button svg {
+  width: 14px !important;
+  height: 14px !important;
+  fill: #64748b !important;
+}
+
+.react-flow__controls-button:hover svg {
+  fill: #3b82f6 !important;
+}
+
+
+/* ============================================
+   DARK MODE - WORKFLOW CANVAS
+   ============================================ */
+
+/* Canvas background */
+.dark .react-flow__background {
+  background-color: var(--bg-canvas, #0a0f1a) !important;
+}
+
+.dark .react-flow__background-pattern {
+  opacity: 0.3;
+}
+
+/* Canvas pane */
+.dark .react-flow__pane {
+  background-color: var(--bg-canvas, #0a0f1a) !important;
+}
+
+/* Node styling */
+.dark .react-flow__node {
+  background: var(--bg-panel, #1e293b) !important;
+  border-color: var(--border-color, #334155) !important;
+  box-shadow: var(--shadow-md, 0 4px 6px -1px rgba(0, 0, 0, 0.5)) !important;
+}
+
+.dark .react-flow__node:hover {
+  border-color: var(--color-primary, #60a5fa) !important;
+  box-shadow: 0 0 0 1px var(--color-primary, #60a5fa), var(--shadow-lg) !important;
+}
+
+.dark .react-flow__node.selected {
+  /* Border is handled by the custom node component */
+  box-shadow: none !important;
+}
+
+.dark .react-flow__node-default,
+.dark .react-flow__node-input,
+.dark .react-flow__node-output {
+  background: var(--bg-panel, #1e293b) !important;
+  border-color: var(--border-color, #334155) !important;
+  color: var(--text-primary, #f1f5f9) !important;
+}
+
+/* Custom workflow nodes */
+.dark .custom-workflow-node {
+  background: var(--bg-panel, #1e293b) !important;
+  border-color: var(--border-color, #334155) !important;
+}
+
+.dark .custom-workflow-node:hover {
+  border-color: var(--color-primary, #60a5fa) !important;
+}
+
+.dark .custom-workflow-node.selected {
+  border-color: var(--color-primary, #60a5fa) !important;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2), var(--shadow-lg) !important;
+}
+
+.dark .custom-workflow-node.executing {
+  border-color: var(--color-secondary, #34d399) !important;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.2), var(--shadow-lg) !important;
+}
+
+.dark .custom-workflow-node.error {
+  border-color: var(--color-error, #f87171) !important;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.2), var(--shadow-md) !important;
+}
+
+.dark .custom-workflow-node.success {
+  border-color: var(--color-success, #34d399) !important;
+}
+
+/* Node content text */
+.dark .node-title {
+  color: var(--text-primary, #f1f5f9) !important;
+}
+
+.dark .node-subtitle {
+  color: var(--text-secondary, #94a3b8) !important;
+}
+
+/* Handles */
+.dark .react-flow__handle {
+  background: var(--bg-elevated, #273449) !important;
+  border-color: var(--border-color, #334155) !important;
+}
+
+.dark .react-flow__handle:hover {
+  background: var(--color-primary, #60a5fa) !important;
+  border-color: var(--color-primary, #60a5fa) !important;
+  box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.2) !important;
+}
+
+.dark .react-flow__handle.connecting,
+.dark .react-flow__handle-connecting {
+  background: var(--color-primary, #60a5fa) !important;
+  border-color: var(--color-primary, #60a5fa) !important;
+}
+
+.dark .react-flow__handle.valid,
+.dark .react-flow__handle-valid {
+  background: var(--color-success, #34d399) !important;
+  border-color: var(--color-success, #34d399) !important;
+}
+
+/* Edges */
+.dark .react-flow__edge-path {
+  stroke: var(--connection-color, #64748b) !important;
+}
+
+.dark .react-flow__edge:hover .react-flow__edge-path {
+  stroke: var(--color-primary, #60a5fa) !important;
+}
+
+.dark .react-flow__edge.selected .react-flow__edge-path {
+  stroke: var(--color-primary, #60a5fa) !important;
+}
+
+/* Connection line */
+.dark .react-flow__connection-line {
+  stroke: var(--color-primary, #60a5fa) !important;
+}
+
+/* Controls */
+.dark .react-flow__controls {
+  background: var(--bg-panel, #1e293b) !important;
+  border-color: var(--border-color, #334155) !important;
+  box-shadow: var(--shadow-lg) !important;
+}
+
+.dark .react-flow__controls-button {
+  background: var(--bg-panel, #1e293b) !important;
+  border-color: var(--border-color, #334155) !important;
+}
+
+.dark .react-flow__controls-button:hover {
+  background: var(--bg-hover, rgba(96, 165, 250, 0.08)) !important;
+}
+
+.dark .react-flow__controls-button svg {
+  fill: var(--text-secondary, #94a3b8) !important;
+}
+
+.dark .react-flow__controls-button:hover svg {
+  fill: var(--color-primary, #60a5fa) !important;
+}
+
+/* MiniMap */
+.dark .react-flow__minimap {
+  background: var(--bg-panel, #1e293b) !important;
+  border-color: var(--border-color, #334155) !important;
+  box-shadow: var(--shadow-lg) !important;
+}
+
+.dark .react-flow__minimap-mask {
+  fill: rgba(96, 165, 250, 0.15) !important;
+}
+
+.dark .react-flow__minimap-node {
+  fill: var(--bg-elevated, #273449) !important;
+  stroke: var(--border-color, #334155) !important;
+}
+
+/* Selection box */
+.dark .react-flow__selection {
+  background: rgba(96, 165, 250, 0.1) !important;
+  border-color: rgba(96, 165, 250, 0.4) !important;
+}
+
+/* Drop zone */
+.dark .react-flow__pane.drop-target {
+  background-color: rgba(96, 165, 250, 0.05) !important;
+}
+
+/* Drop preview */
+.dark .node-drop-preview {
+  border-color: var(--color-primary, #60a5fa) !important;
+  background: rgba(96, 165, 250, 0.1) !important;
+}
+
+/* Alignment guides */
+.dark .alignment-guide {
+  background: var(--color-primary, #60a5fa) !important;
+}
+
+/* Snap indicator */
+.dark .snap-indicator {
+  background: var(--color-primary, #60a5fa) !important;
+}
+
+/* Canvas instructions overlay */
+.dark .canvas-instructions {
+  background: var(--bg-panel, #1e293b) !important;
+  border-color: var(--border-color, #334155) !important;
+  color: var(--text-secondary, #94a3b8) !important;
+}
+
+/* Zoom indicator */
+.dark .zoom-indicator {
+  background: var(--bg-panel, #1e293b) !important;
+  border-color: var(--border-color, #334155) !important;
+  color: var(--text-secondary, #94a3b8) !important;
+}
+
+/* Canvas controls overlay */
+.dark .canvas-controls {
+  background: var(--bg-panel, #1e293b) !important;
+  border-color: var(--border-color, #334155) !important;
+}
+
+.dark .canvas-controls .btn-modern {
+  color: var(--text-secondary, #94a3b8) !important;
+}
+
+.dark .canvas-controls .btn-modern:hover {
+  background: var(--bg-hover, rgba(96, 165, 250, 0.08)) !important;
+  color: var(--text-primary, #f1f5f9) !important;
+}
+
+.dark .canvas-controls .btn-modern.active {
+  background: var(--bg-active, rgba(96, 165, 250, 0.15)) !important;
+  color: var(--color-primary, #60a5fa) !important;
+}
+
+/* Skeleton shimmer for dark mode */
+.dark .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--bg-elevated, #273449) 0%,
+    var(--border-color, #334155) 50%,
+    var(--bg-elevated, #273449) 100%
+  ) !important;
+  background-size: 200% 100%;
+}
+
+/* Edge animations in dark mode */
+.dark .react-flow__edge[data-status="running"] .react-flow__edge-path {
+  stroke: var(--color-primary, #60a5fa) !important;
+  filter: drop-shadow(0 0 4px rgba(96, 165, 250, 0.5)) !important;
+}
+
+.dark .react-flow__edge[data-status="transferring"] .react-flow__edge-path {
+  stroke: var(--color-success, #34d399) !important;
+  filter: drop-shadow(0 0 4px rgba(52, 211, 153, 0.5)) !important;
+}
+
+.dark .react-flow__edge[data-status="success"] .react-flow__edge-path {
+  stroke: var(--color-success, #34d399) !important;
+}
+
+.dark .react-flow__edge[data-status="error"] .react-flow__edge-path {
+  stroke: var(--color-error, #f87171) !important;
+}

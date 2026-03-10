@@ -1,0 +1,68 @@
+# NodeFlow Development Docker Compose
+# Usage: docker-compose -f docker-compose.dev.yml up
+
+version: '3.8'
+
+services:
+  # Backend API (with hot reload)
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: nodeflow-backend-dev
+    ports:
+      - "4000:4000"
+    environment:
+      - NODE_ENV=development
+      - PORT=4000
+      - JWT_SECRET=dev-secret-key-not-for-production
+      - DATABASE_PATH=/app/data/workflows.db
+      - LOG_LEVEL=debug
+      - CREDENTIAL_SECRET_KEY=dev-credential-key-32-chars-min!!
+    volumes:
+      - ./backend:/app/backend:delegated
+      - ./shared:/app/shared:delegated
+      - ./package.json:/app/package.json:ro
+      - nodeflow_data_dev:/app/data
+      - nodeflow_logs_dev:/app/logs
+    restart: unless-stopped
+    networks:
+      - nodeflow-dev
+
+  # Frontend (with hot reload)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: nodeflow-frontend-dev
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:4000
+      - CHOKIDAR_USEPOLLING=true
+      - WATCHPACK_POLLING=true
+    volumes:
+      - ./frontend/src:/app/src:delegated
+      - ./frontend/public:/app/public:delegated
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - nodeflow-dev
+
+  # Redis for development
+  redis:
+    image: redis:7-alpine
+    container_name: nodeflow-redis-dev
+    ports:
+      - "6379:6379"
+    networks:
+      - nodeflow-dev
+
+volumes:
+  nodeflow_data_dev:
+  nodeflow_logs_dev:
+
+networks:
+  nodeflow-dev:
+    driver: bridge

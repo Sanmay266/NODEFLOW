@@ -1,0 +1,148 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Base Colors - Light/Pastel Theme */
+    --background: 210 20% 98%;
+    /* #F8F9FA - Very light gray/blue tint */
+    --foreground: 222.2 84% 4.9%;
+    /* #020817 - Deep dark blue/black */
+
+    /* Card & Surfaces */
+    --card: 0 0% 100%;
+    /* #FFFFFF */
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+
+    /* Primary Brand Color */
+    --primary: 222.2 47.4% 11.2%;
+    /* #0F172A - Dark Slate/Black for strong contrast */
+    --primary-foreground: 210 40% 98%;
+
+    /* Secondary/Muted */
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    /* Accents - Pastel Palette */
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --accent-purple: 250 80% 95%;
+    --accent-purple-foreground: 250 60% 60%;
+
+    --accent-peach: 25 90% 95%;
+    --accent-peach-foreground: 25 80% 55%;
+
+    --accent-mint: 150 70% 95%;
+    --accent-mint-foreground: 150 80% 35%;
+
+    --accent-blue: 210 80% 95%;
+    --accent-blue-foreground: 210 70% 50%;
+
+    /* Functional Colors */
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 222.2 84% 4.9%;
+
+    /* Radius */
+    --radius: 1.5rem;
+    /* 24px - Highly rounded */
+  }
+
+  .dark {
+    /* Dark Mode - Deep Blue/Black with muted pastels */
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+
+    /* Dark mode pastels (slightly desaturated/darker bg) */
+    --accent-purple: 250 30% 20%;
+    --accent-purple-foreground: 250 80% 85%;
+
+    --accent-peach: 25 30% 20%;
+    --accent-peach-foreground: 25 80% 85%;
+
+    --accent-mint: 150 30% 20%;
+    --accent-mint-foreground: 150 80% 85%;
+
+    --accent-blue: 210 30% 20%;
+    --accent-blue-foreground: 210 80% 85%;
+  }
+}
+
+body {
+  margin: 0;
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+.App {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.5;
+  }
+}

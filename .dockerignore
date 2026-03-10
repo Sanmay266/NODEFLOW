@@ -1,0 +1,77 @@
+# Dependencies
+node_modules
+**/node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment files (use docker-compose env instead)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+data/
+
+# Logs
+logs/
+*.log
+
+# Build outputs (we build inside Docker)
+frontend/build/
+dist/
+.next/
+
+# Test files
+**/*.test.js
+**/*.spec.js
+**/test/
+**/tests/
+coverage/
+testsprite_tests/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-*
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+
+# Git
+.git
+.gitignore
+
+# Documentation (not needed in container)
+*.md
+!README.md
+docs/
+
+# Docker files (prevent recursive copy)
+Dockerfile*
+docker-compose*.yml
+docker/
+
+# Kiro/IDE specific
+.kiro/
+.rohkun/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# SSL certificates (mount as volume instead)
+ssl/
+*.pem
+*.key
+*.crt

@@ -1,0 +1,32 @@
+# NodeFlow Development Dockerfile
+# Optimized for hot-reload and fast rebuilds
+
+FROM node:18-alpine
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apk add --no-cache python3 make g++ sqlite
+
+# Copy package files
+COPY package*.json ./
+
+# Install all dependencies (including devDependencies)
+RUN npm install
+
+# Copy source code
+COPY backend/ ./backend/
+COPY shared/ ./shared/
+COPY scripts/ ./scripts/
+
+# Create directories
+RUN mkdir -p logs data
+
+# Set environment
+ENV NODE_ENV=development
+ENV PORT=4000
+
+EXPOSE 4000
+
+# Use nodemon for hot reload
+CMD ["npm", "run", "dev"]
