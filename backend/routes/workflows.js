@@ -4,10 +4,13 @@ const { v4: uuidv4 } = require('uuid');
 const { authenticateToken } = require('../middleware');
 const { workflowValidation } = require('../middleware/validation');
 const { executionLimiter } = require('../middleware/rateLimiter');
-const DataFlowEngine = require('../services/DataFlowEngine');
+const DataFlowEngineClass = require('../services/DataFlowEngine');
+// Singleton engine instance — shared across all requests so cancel/pause/status
+// calls on other endpoints can interact with in-flight executions.
+const dataFlowEngine = new DataFlowEngineClass();
 const Workflow = require('../models/Workflow');
-const WorkflowVersion = require('../models/WorkflowVersion');
 const Execution = require('../models/Execution');
+const WorkflowVersion = require('../models/WorkflowVersion');
 const WorkflowImportExportService = require('../services/WorkflowImportExportService');
 const auditService = require('../services/AuditService');
 const logger = require('../utils/logger');
@@ -99,8 +102,15 @@ router.post('/', authenticateToken, workflowValidation.create, async (req, res) 
       connections,
     });
 
-    // Create initial version
-    await WorkflowVersion.createVersion(workflowId, nodes, connections, req.user.id, 'Initial version');
+    // Create initial version, but don't fail the main write if versioning has a transient issue.
+    try {
+      await WorkflowVersion.createVersion(workflowId, nodes, connections, req.user.id, 'Initial version');
+    } catch (versionError) {
+      logger.warn('Failed to create initial workflow version', {
+        workflowId,
+        error: versionError.message,
+      });
+    }
 
     // Sync schedules
     try {
@@ -149,13 +159,20 @@ router.put('/:id', authenticateToken, workflowValidation.update, async (req, res
 
     // Create version before update (if nodes/connections changed)
     if (nodes || connections) {
-      await WorkflowVersion.createVersion(
-        req.params.id,
-        nodes || workflow.nodes,
-        connections || workflow.connections,
-        req.user.id,
-        versionMessage || 'Updated workflow',
-      );
+      try {
+        await WorkflowVersion.createVersion(
+          req.params.id,
+          nodes || workflow.nodes,
+          connections || workflow.connections,
+          req.user.id,
+          versionMessage || 'Updated workflow',
+        );
+      } catch (versionError) {
+        logger.warn('Failed to create workflow version during update', {
+          workflowId: req.params.id,
+          error: versionError.message,
+        });
+      }
     }
 
     workflow.name = name || workflow.name;
@@ -268,50 +285,17 @@ router.post('/:id/execute', authenticateToken, executionLimiter, workflowValidat
       return res.status(404).json({ error: 'Workflow not found' });
     }
 
-    // Create execution record
     const executionId = uuidv4();
-
-    // Try to create execution record in DB, but don't block if it fails (offline mode)
-    let execution = null;
-    try {
-      execution = await Execution.create({
-        id: executionId,
-        workflow_id: req.params.id,
-        status: 'running',
-      });
-    } catch (dbError) {
-      logger.warn('Failed to create execution record in DB, proceeding with in-memory execution', { error: dbError.message });
-      // Create in-memory execution object if DB fails
-      execution = new Execution({
-        id: executionId,
-        workflow_id: req.params.id,
-        status: 'running',
-        started_at: new Date().toISOString(),
-      });
-    }
 
     logger.info('Workflow execution started', { executionId, workflowId: req.params.id, userId: req.user.id });
 
-    // Execute workflow using new DataFlowEngine
-    const dataFlowEngine = new DataFlowEngine();
+    // Execute workflow using shared DataFlowEngine instance
     const result = await dataFlowEngine.executeWorkflow(workflow, {
       userId: req.user.id,
       triggerData: req.body.triggerData || null,
       executionMode: req.body.executionMode || 'sequential',
       executionId: executionId, // Pass the generated executionId
     });
-
-    // Update execution record
-    try {
-      if (execution) {
-        await execution.complete(
-          result.success ? 'completed' : 'failed',
-          result.summary || {},
-        );
-      }
-    } catch (dbError) {
-      logger.warn('Failed to update execution record in DB', { error: dbError.message });
-    }
 
     logger.info('Workflow execution completed', { executionId, success: result.success });
     res.json({
@@ -361,7 +345,6 @@ router.post('/:id/execute-upstream', authenticateToken, executionLimiter, async 
     // Execute the subgraph
     // We use 'sequential' mode for predictability in partial runs, or default
     const executionId = uuidv4();
-    const dataFlowEngine = new DataFlowEngine();
 
     logger.info('Partial workflow execution started', {
       executionId,

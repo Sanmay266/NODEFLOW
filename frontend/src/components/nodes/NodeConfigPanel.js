@@ -732,7 +732,7 @@ const NodeConfigPanel = ({
 
         {fieldConfig.type === 'credential' && (
           <CredentialSelector
-            provider={fieldConfig.provider}
+            provider={fieldConfig.provider || fieldConfig.credentialType}
             value={value}
             onChange={(v) => handleConfigChange(fieldName, v)}
             required={isRequired}

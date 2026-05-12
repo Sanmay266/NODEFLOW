@@ -197,6 +197,7 @@ const WorkflowDesignerContent = () => {
         if (savedModel === 'gemini-1.5-flash' || savedModel === 'gemini-1.5-flash-002') savedModel = 'gemini-2.0-flash';
         if (savedModel === 'llama3-70b-8192') savedModel = 'llama-3.3-70b-versatile';
         if (savedModel === 'llama3-8b-8192') savedModel = 'llama-3.1-8b-instant';
+        if (savedModel === 'mixtral-8x7b-32768') savedModel = 'llama-3.3-70b-versatile';
         if (savedModel === 'gemma-7b-it') savedModel = 'gemma2-9b-it';
         
         return {
@@ -212,6 +213,7 @@ const WorkflowDesignerContent = () => {
         if (savedModel === 'gemini-1.5-flash' || savedModel === 'gemini-1.5-flash-002') savedModel = 'gemini-2.0-flash';
         if (savedModel === 'llama3-70b-8192') savedModel = 'llama-3.3-70b-versatile';
         if (savedModel === 'llama3-8b-8192') savedModel = 'llama-3.1-8b-instant';
+        if (savedModel === 'mixtral-8x7b-32768') savedModel = 'llama-3.3-70b-versatile';
         if (savedModel === 'gemma-7b-it') savedModel = 'gemma2-9b-it';
 
         setLlmConfig({
@@ -499,7 +501,7 @@ const WorkflowDesignerContent = () => {
         isDirtyRef.current = true;
     }, []);
 
-    const handleSave = useCallback(async (quiet = false) => {
+    const handleSave = useCallback(async (quiet = false, throwOnError = false) => {
         // Skip if unmounted - prevents slow navigation and stale saves
         if (!isMountedRef.current) return;
 
@@ -562,6 +564,12 @@ const WorkflowDesignerContent = () => {
             if (!error.suppressErrorToast) {
                 notifications.error(error.message || 'Failed to save workflow');
             }
+
+            if (throwOnError) {
+                throw error;
+            }
+
+            return null;
         } finally {
             // Skip if unmounted - prevents slow navigation
             if (!isMountedRef.current) return;
@@ -635,27 +643,16 @@ const WorkflowDesignerContent = () => {
             let activeWorkflow = workflow;
 
             if (isDirtyRef.current || !workflow.id) {
-                try {
-                    const savedWorkflow = await handleSave(true); // Quiet save
-                    if (savedWorkflow) {
-                        activeWorkflow = savedWorkflow;
-                    }
-                } catch (saveError) {
-                    console.warn('Save failed before execution (offline mode)', saveError);
-                    if (!workflow.id) {
-                        // Can't execute a new workflow without ID, but we can try to generate a temp ID or fail gracefully.
-                        // For now, let's proceed and see if we can execute in-memory with a temp ID.
-                        // But realistically, backend expects an ID in URL. 
-                        // Check if handleSave generated an ID locally? No. 
-                        // If it's a new workflow and save fails, we are in trouble unless we mock an ID.
-                        if (!workflow.id) {
-                            notifications.error('Cannot run new unsaved workflow offline. Please save at least once when online.');
-                            setIsExecuting(false);
-                            return;
-                        }
-                    }
-                    notifications.info('Network issue - Executing in Offline Mode');
+                const savedWorkflow = await handleSave(true, true);
+                if (savedWorkflow) {
+                    activeWorkflow = savedWorkflow;
                 }
+            }
+
+            if (!activeWorkflow?.id) {
+                notifications.error('Workflow must be saved before it can be executed.');
+                setIsExecuting(false);
+                return;
             }
 
             // Client-side validation if API validation fails/is unreacahble

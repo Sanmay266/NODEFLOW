@@ -68,6 +68,12 @@ class ErrorHandlingService {
       } catch (error) {
         lastError = error;
 
+        // Workflow stop signals are intentional control flow, not failures.
+        // Do not retry, count them as errors, or route them through fallbacks.
+        if (error.isWorkflowStopSignal) {
+          throw error;
+        }
+
         // Record failure for circuit breaker
         if (context.serviceId) {
           this.recordFailure(context.serviceId);

@@ -41,6 +41,7 @@ const ScheduleList = ({
 
   const formatCronExpression = (cronExpression) => {
     const descriptions = {
+      '* * * * *': 'Every 1 minute',
       '*/5 * * * *': 'Every 5 minutes',
       '*/15 * * * *': 'Every 15 minutes',
       '*/30 * * * *': 'Every 30 minutes',

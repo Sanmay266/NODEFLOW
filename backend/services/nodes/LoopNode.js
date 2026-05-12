@@ -265,28 +265,6 @@ class LoopNode extends ProcessorNode {
       timestamp: new Date().toISOString(),
     };
     
-    // Execute child nodes connected to the 'item' output
-    // This allows the loop to process each item through a sub-workflow
-    if (context.executeChildNodes) {
-      try {
-        const childResult = await context.executeChildNodes(this.id, 'item', result);
-        // If child nodes return data, use it; otherwise use our result
-        return childResult || result;
-      } catch (error) {
-        this.logger.error(`Child node execution failed for item ${index}`, error);
-        // Re-throw if breakOnError is true
-        if (this.breakOnError) {
-          throw error;
-        }
-        // Otherwise return error info
-        return {
-          ...result,
-          error: error.message,
-          failed: true,
-        };
-      }
-    }
-    
     return result;
   }
 

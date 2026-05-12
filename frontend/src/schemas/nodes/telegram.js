@@ -19,15 +19,10 @@ const telegramSchema = {
     credentialId: {
       type: 'credential',
       credentialType: 'telegram',
-      label: 'Connect Credential',
-      description: 'Select your saved telegram credential',
-      required: false
-    },
-    botToken: {
-      type: 'password',
-      label: 'Bot Token',
-      required: true,
-      description: 'Telegram Bot API token from @BotFather'
+      provider: 'telegram',
+      label: 'Telegram Credential',
+      description: 'Select your saved Telegram bot credential (Bot Token)',
+      required: true
     },
     chatId: {
       type: 'string',

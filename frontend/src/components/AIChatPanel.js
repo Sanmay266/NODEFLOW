@@ -65,11 +65,15 @@ const AIChatPanel = ({
   const [error, setError] = useState(null);
   const [conversationId, setConversationId] = useState(null);
   const [followUpQuestions, setFollowUpQuestions] = useState([]);
+  const [rateLimitInfo, setRateLimitInfo] = useState(null);
   const [isExpanded, setIsExpanded] = useState(false);
   const [showQuickActions, setShowQuickActions] = useState(true);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const panelRef = useRef(null);
+
+  const isOllamaProvider = llmConfig?.provider === 'ollama';
+  const hasConfiguredProvider = Boolean(llmConfig?.provider) && (isOllamaProvider || Boolean(llmConfig?.apiKey));
 
   // Auto-scroll to bottom when new messages arrive
   const scrollToBottom = useCallback(() => {
@@ -118,6 +122,7 @@ const AIChatPanel = ({
     setError(null);
     setLoading(true);
     setFollowUpQuestions([]);
+    setRateLimitInfo(null);
 
     try {
       const baseURL = apiClient.client.defaults.baseURL || '';
@@ -128,7 +133,13 @@ const AIChatPanel = ({
       const payload = {
         message: messageText.trim(),
         conversationId,
-        config: llmConfig.apiKey ? llmConfig : undefined
+        config: hasConfiguredProvider
+          ? {
+              provider: llmConfig.provider,
+              model: llmConfig.model,
+              apiKey: llmConfig.apiKey || undefined
+            }
+          : undefined
       };
 
       if (!workflowId) {
@@ -190,6 +201,8 @@ const AIChatPanel = ({
               if (metadata.followUpQuestions?.length > 0) {
                 setFollowUpQuestions(metadata.followUpQuestions);
               }
+
+              setRateLimitInfo(metadata.rateLimitInfo || null);
 
               setMessages(prev => {
                 const newMessages = [...prev];
@@ -259,14 +272,14 @@ const AIChatPanel = ({
           role: 'assistant',
           content: `Sorry, I ran into an issue: ${err.message || 'Failed to send message'}
 
-${!llmConfig.apiKey ? '💡 **Tip**: Configure an AI provider in Compass settings for better responses!' : ''}`,
+${!hasConfiguredProvider ? '💡 **Tip**: Configure an AI provider in Compass settings for better responses!' : ''}`,
           timestamp: new Date().toISOString()
         }];
       });
     } finally {
       setLoading(false);
     }
-  }, [workflow, workflowId, conversationId, llmConfig, loading]);
+  }, [workflow, workflowId, conversationId, llmConfig, loading, hasConfiguredProvider]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -304,6 +317,25 @@ ${!llmConfig.apiKey ? '💡 **Tip**: Configure an AI provider in Compass setting
 
   const hasMessages = messages.length > 1;
 
+  // Groq rate-limit badge
+  const groqBadge = (() => {
+    if (llmConfig?.provider !== 'groq' || !rateLimitInfo) return null;
+    const { retryAfter, remainingRequests, limitRequests, remainingTokens } = rateLimitInfo;
+    if (retryAfter != null) {
+      const cooldown = retryAfter > 60 ? `${Math.ceil(retryAfter / 60)}m` : `${retryAfter}s`;
+      return { label: `Cooldown ${cooldown}`, tone: 'bg-red-100 text-red-700 border-red-300' };
+    }
+    if (typeof remainingRequests === 'number') {
+      const total = typeof limitRequests === 'number' ? `/${limitRequests}` : '';
+      const isLow = remainingRequests <= 3;
+      return { label: `Tries left ${remainingRequests}${total}`, tone: isLow ? 'bg-amber-100 text-amber-700 border-amber-300' : 'bg-emerald-100 text-emerald-700 border-emerald-300' };
+    }
+    if (typeof remainingTokens === 'number') {
+      return { label: `Tokens left ${remainingTokens}`, tone: remainingTokens <= 2000 ? 'bg-amber-100 text-amber-700 border-amber-300' : 'bg-emerald-100 text-emerald-700 border-emerald-300' };
+    }
+    return null;
+  })();
+
   return (
     <div
       ref={panelRef}
@@ -329,15 +361,22 @@ ${!llmConfig.apiKey ? '💡 **Tip**: Configure an AI provider in Compass setting
           </div>
           <div>
             <h3 className="font-bold text-sm text-white tracking-wide">AI Assistant</h3>
-            <p className="text-[10px] text-blue-100 font-medium">
-              {llmConfig.apiKey ? (
-                <span className="flex items-center gap-1">
-                  <Sparkles size={10} className="animate-pulse" /> AI-Powered
+            <div className="flex items-center gap-2">
+              <p className="text-[10px] text-blue-100 font-medium">
+                {hasConfiguredProvider ? (
+                  <span className="flex items-center gap-1">
+                    <Sparkles size={10} className="animate-pulse" /> AI-Powered
+                  </span>
+                ) : (
+                  'Basic Mode'
+                )}
+              </p>
+              {groqBadge && (
+                <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[9px] font-bold tracking-wide ${groqBadge.tone}`}>
+                  {groqBadge.label}
                 </span>
-              ) : (
-                'Basic Mode'
               )}
-            </p>
+            </div>
           </div>
         </div>
         <div className="flex items-center gap-1">
@@ -494,7 +533,7 @@ ${!llmConfig.apiKey ? '💡 **Tip**: Configure an AI provider in Compass setting
         </form>
 
         {/* Hint */}
-        {!llmConfig.apiKey && (
+        {!hasConfiguredProvider && (
           <div className="mt-3 text-[10px] text-gray-500 flex items-center gap-1.5 justify-center bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
             <AlertCircle size={11} className="text-amber-600" />
             <span className="font-medium">Configure AI in Compass settings for enhanced responses</span>

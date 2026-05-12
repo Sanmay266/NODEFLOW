@@ -257,21 +257,189 @@ const NODE_METADATA = {
 class WorkflowCompass {
   constructor() {
     // Default configuration from environment
-    this.defaultProvider = process.env.LLM_PROVIDER || 'openai';
-    this.defaultApiKey = process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY || process.env.GOOGLE_API_KEY || process.env.DEEPSEEK_API_KEY;
-    this.defaultModel = process.env.LLM_MODEL || 'gpt-3.5-turbo';
+    this.defaultProvider = (process.env.LLM_PROVIDER || 'openai').toLowerCase();
+    this.defaultModel = process.env.LLM_MODEL || '';
+    this.providerModelDefaults = {
+      openai: 'gpt-4o-mini',
+      anthropic: 'claude-3-5-sonnet-20241022',
+      google: 'gemini-2.0-flash',
+      ollama: 'llama3.2',
+      groq: 'llama-3.3-70b-versatile',
+      mistral: 'mistral-small-latest',
+      deepseek: 'deepseek-chat',
+    };
     this.nodeMetadata = NODE_METADATA;
+    this.lastRateLimitInfo = null;
   }
 
-  /**
-   * Set configuration for this analysis (can be overridden per-request)
-   */
-  setConfig(config = {}) {
-    return {
-      provider: config.provider || this.defaultProvider,
-      apiKey: config.apiKey || this.defaultApiKey,
-      model: config.model || this.defaultModel,
+  setLastRateLimitInfo(info = null) {
+    this.lastRateLimitInfo = info;
+  }
+
+  getLastRateLimitInfo() {
+    return this.lastRateLimitInfo;
+  }
+
+  extractRateLimitInfo(response, provider) {
+    if (!response?.headers?.get) return null;
+
+    const parseIntOrNull = (value) => {
+      if (value === null || value === undefined || value === '') return null;
+      const parsed = Number.parseInt(String(value), 10);
+      return Number.isNaN(parsed) ? null : parsed;
     };
+
+    const remainingRequests = parseIntOrNull(
+      response.headers.get('x-ratelimit-remaining-requests')
+      || response.headers.get('x-ratelimit-remaining')
+      || response.headers.get('ratelimit-remaining')
+    );
+    const limitRequests = parseIntOrNull(
+      response.headers.get('x-ratelimit-limit-requests')
+      || response.headers.get('x-ratelimit-limit')
+      || response.headers.get('ratelimit-limit')
+    );
+    const resetRequests = parseIntOrNull(
+      response.headers.get('x-ratelimit-reset-requests')
+      || response.headers.get('x-ratelimit-reset')
+    );
+    const remainingTokens = parseIntOrNull(
+      response.headers.get('x-ratelimit-remaining-tokens')
+      || response.headers.get('ratelimit-remaining-tokens')
+    );
+    const limitTokens = parseIntOrNull(
+      response.headers.get('x-ratelimit-limit-tokens')
+      || response.headers.get('ratelimit-limit-tokens')
+    );
+    const resetTokens = parseIntOrNull(
+      response.headers.get('x-ratelimit-reset-tokens')
+      || response.headers.get('ratelimit-reset-tokens')
+    );
+    const retryAfter = parseIntOrNull(response.headers.get('retry-after'));
+
+    const info = {
+      provider,
+      remainingRequests,
+      limitRequests,
+      resetRequests,
+      remainingTokens,
+      limitTokens,
+      resetTokens,
+      retryAfter,
+      observedAt: new Date().toISOString(),
+    };
+
+    const hasUsefulData = [
+      remainingRequests,
+      limitRequests,
+      resetRequests,
+      remainingTokens,
+      limitTokens,
+      resetTokens,
+      retryAfter,
+    ].some(value => value !== null);
+
+    return hasUsefulData ? info : null;
+  }
+
+  getProviderApiKey(provider) {
+    const p = (provider || '').toLowerCase();
+    if (p === 'openai') return process.env.OPENAI_API_KEY || '';
+    if (p === 'anthropic') return process.env.ANTHROPIC_API_KEY || '';
+    if (p === 'google') return process.env.GOOGLE_API_KEY || '';
+    if (p === 'groq') return process.env.GROQ_API_KEY || '';
+    if (p === 'mistral') return process.env.MISTRAL_API_KEY || '';
+    if (p === 'deepseek') return process.env.DEEPSEEK_API_KEY || '';
+    if (p === 'ollama') return process.env.OLLAMA_URL || 'http://localhost:11434';
+    return '';
+  }
+
+  normalizeModel(provider, model) {
+    const p = (provider || '').toLowerCase();
+    const raw = (model || '').trim();
+
+    if (!raw) {
+      if (this.defaultModel) return this.defaultModel;
+      return this.providerModelDefaults[p] || this.providerModelDefaults.openai;
+    }
+
+    if (p === 'google') {
+      const googleAliases = {
+        'gemini-1.5-pro': 'gemini-2.0-flash',
+        'gemini-1.5-pro-002': 'gemini-2.0-flash',
+        'gemini-1.5-flash': 'gemini-2.0-flash',
+        'gemini-1.5-flash-002': 'gemini-2.0-flash',
+      };
+      return googleAliases[raw] || raw;
+    }
+
+    if (p === 'groq') {
+      const groqAliases = {
+        'mixtral-8x7b-32768': 'llama-3.3-70b-versatile',
+        'llama3-70b-8192': 'llama-3.3-70b-versatile',
+        'llama3-8b-8192': 'llama-3.1-8b-instant',
+      };
+      return groqAliases[raw] || raw;
+    }
+
+    return raw;
+  }
+
+  setConfig(config = {}) {
+    const provider = (config.provider || this.defaultProvider || 'openai').toLowerCase();
+    const model = this.normalizeModel(provider, config.model);
+    const apiKey = config.apiKey || this.getProviderApiKey(provider);
+
+    return { provider, apiKey, model };
+  }
+
+  buildFallbackConfigs(primaryConfig) {
+    const primaryProvider = (primaryConfig.provider || '').toLowerCase();
+    const providerOrder = ['openai', 'anthropic', 'google', 'groq', 'mistral', 'deepseek', 'ollama'];
+    const fallbacks = [];
+
+    for (const provider of providerOrder) {
+      if (provider === primaryProvider) continue;
+
+      const apiKey = this.getProviderApiKey(provider);
+      if (provider !== 'ollama' && !apiKey) continue;
+
+      fallbacks.push({
+        provider,
+        apiKey,
+        model: this.normalizeModel(provider, ''),
+      });
+    }
+
+    return fallbacks;
+  }
+
+  isFallbackWorthyError(error) {
+    const msg = (error && error.message ? error.message : '').toLowerCase();
+    if (!msg) return true;
+
+    return (
+      msg.includes('access denied') ||
+      msg.includes('insufficient balance') ||
+      msg.includes('quota') ||
+      msg.includes('rate limit') ||
+      msg.includes('decommissioned') ||
+      msg.includes('not found') ||
+      msg.includes('api error') ||
+      msg.includes('network') ||
+      msg.includes('status')
+    );
+  }
+
+  async fetchWithDiagnostics(url, options, providerName) {
+    try {
+      return await fetch(url, options);
+    } catch (error) {
+      const causeCode = error?.cause?.code || error?.code || '';
+      const baseMessage = error?.message || 'fetch failed';
+      const detail = causeCode ? `${baseMessage} (${causeCode})` : baseMessage;
+      throw new Error(`${providerName} network request failed: ${detail}. Check internet, firewall, proxy, or DNS.`);
+    }
   }
 
   /**
@@ -1366,46 +1534,84 @@ Be specific. Reference node names/IDs. Be concise.`;
    * @param {Function} onChunk - Callback for each chunk of text
    */
   async callLLMStream(prompt, llmConfig, onChunk) {
-    const { provider, apiKey, model } = llmConfig;
+    const primaryConfig = this.setConfig(llmConfig);
+    const attempts = [primaryConfig, ...this.buildFallbackConfigs(primaryConfig)];
+    let lastError = null;
 
-    if (provider === 'openai') {
-      return this.callOpenAIStream(prompt, apiKey, model, onChunk);
-    } else if (provider === 'deepseek') {
-      return this.callDeepSeekStream(prompt, apiKey, model, onChunk);
-    } else {
-      // Fallback for other providers: wait for full response then emit as one chunk
-      const fullResponse = await this.callLLM(prompt, llmConfig);
-      onChunk(fullResponse);
-      return fullResponse;
+    for (let i = 0; i < attempts.length; i++) {
+      const { provider, apiKey, model } = attempts[i];
+      try {
+        if (provider === 'openai') {
+          return await this.callOpenAIStream(prompt, apiKey, model, onChunk);
+        }
+        if (provider === 'groq') {
+          return await this.callGroqStream(prompt, apiKey, model, onChunk);
+        }
+        if (provider === 'deepseek') {
+          return await this.callDeepSeekStream(prompt, apiKey, model, onChunk);
+        }
+
+        // Fallback for non-stream providers: emit full response as one chunk.
+        const fullResponse = await this.callLLM(prompt, { provider, apiKey, model });
+        onChunk(fullResponse);
+        return fullResponse;
+      } catch (error) {
+        lastError = error;
+        if (i === attempts.length - 1 || !this.isFallbackWorthyError(error)) {
+          throw error;
+        }
+      }
     }
+
+    throw lastError || new Error('LLM stream call failed');
   }
 
   /**
    * Call the LLM API
    */
   async callLLM(prompt, llmConfig) {
-    const { provider, apiKey, model } = llmConfig;
+    const primaryConfig = this.setConfig(llmConfig);
+    const attempts = [primaryConfig, ...this.buildFallbackConfigs(primaryConfig)];
+    let lastError = null;
 
-    if (provider === 'openai') {
-      return this.callOpenAI(prompt, apiKey, model);
-    } else if (provider === 'anthropic') {
-      return this.callAnthropic(prompt, apiKey, model);
-    } else if (provider === 'google') {
-      return this.callGoogle(prompt, apiKey, model);
-    } else if (provider === 'ollama') {
-      return this.callOllama(prompt, apiKey, model);
-    } else if (provider === 'groq') {
-      return this.callGroq(prompt, apiKey, model);
-    } else if (provider === 'mistral') {
-      return this.callMistral(prompt, apiKey, model);
-    } else if (provider === 'deepseek') {
-      return this.callDeepSeek(prompt, apiKey, model);
+    for (let i = 0; i < attempts.length; i++) {
+      const { provider, apiKey, model } = attempts[i];
+      try {
+        if (provider === 'openai') {
+          return await this.callOpenAI(prompt, apiKey, model);
+        }
+        if (provider === 'anthropic') {
+          return await this.callAnthropic(prompt, apiKey, model);
+        }
+        if (provider === 'google') {
+          return await this.callGoogle(prompt, apiKey, model);
+        }
+        if (provider === 'ollama') {
+          return await this.callOllama(prompt, apiKey, model);
+        }
+        if (provider === 'groq') {
+          return await this.callGroq(prompt, apiKey, model);
+        }
+        if (provider === 'mistral') {
+          return await this.callMistral(prompt, apiKey, model);
+        }
+        if (provider === 'deepseek') {
+          return await this.callDeepSeek(prompt, apiKey, model);
+        }
+        throw new Error(`Unknown LLM provider: ${provider}`);
+      } catch (error) {
+        lastError = error;
+        if (i === attempts.length - 1 || !this.isFallbackWorthyError(error)) {
+          throw error;
+        }
+      }
     }
-    throw new Error(`Unknown LLM provider: ${provider}`);
+
+    throw lastError || new Error('LLM call failed');
   }
 
   async callOpenAI(prompt, apiKey, model) {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    const response = await this.fetchWithDiagnostics('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1417,7 +1623,7 @@ Be specific. Reference node names/IDs. Be concise.`;
         temperature: 0.3,
         max_tokens: 1500,
       }),
-    });
+    }, 'OpenAI');
 
     if (!response.ok) {
       const error = await response.json();
@@ -1429,7 +1635,7 @@ Be specific. Reference node names/IDs. Be concise.`;
   }
 
   async callOpenAIStream(prompt, apiKey, model, onChunk) {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    const response = await this.fetchWithDiagnostics('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1442,7 +1648,7 @@ Be specific. Reference node names/IDs. Be concise.`;
         max_tokens: 1500,
         stream: true,
       }),
-    });
+    }, 'OpenAI');
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
@@ -1495,7 +1701,7 @@ Be specific. Reference node names/IDs. Be concise.`;
   }
 
   async callAnthropic(prompt, apiKey, model) {
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
+    const response = await this.fetchWithDiagnostics('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1507,7 +1713,7 @@ Be specific. Reference node names/IDs. Be concise.`;
         max_tokens: 1500,
         messages: [{ role: 'user', content: prompt }],
       }),
-    });
+    }, 'Anthropic');
 
     if (!response.ok) {
       const error = await response.json();
@@ -1530,7 +1736,7 @@ Be specific. Reference node names/IDs. Be concise.`;
       return aliases[raw] || raw;
     };
 
-    const executeGoogleRequest = async (modelName) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`, {
+    const executeGoogleRequest = async (modelName) => this.fetchWithDiagnostics(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1544,7 +1750,7 @@ Be specific. Reference node names/IDs. Be concise.`;
           maxOutputTokens: 1500,
         },
       }),
-    });
+    }, 'Google Gemini');
 
     const modelName = normalizeGoogleModel(model);
     let response = await executeGoogleRequest(modelName);
@@ -1567,7 +1773,7 @@ Be specific. Reference node names/IDs. Be concise.`;
 
   async callOllama(prompt, ollamaUrl, model) {
     const url = ollamaUrl || process.env.OLLAMA_URL || 'http://localhost:11434';
-    const response = await fetch(`${url}/api/generate`, {
+    const response = await this.fetchWithDiagnostics(`${url}/api/generate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -1575,10 +1781,11 @@ Be specific. Reference node names/IDs. Be concise.`;
         prompt,
         stream: false,
       }),
-    });
+    }, 'Ollama');
 
     if (!response.ok) {
-      throw new Error('Ollama API error');
+      const errorBody = await response.text().catch(() => '');
+      throw new Error(`Ollama API error: ${response.status} ${response.statusText}${errorBody ? ` - ${errorBody}` : ''}`);
     }
 
     const data = await response.json();
@@ -1586,7 +1793,7 @@ Be specific. Reference node names/IDs. Be concise.`;
   }
 
   async callGroq(prompt, apiKey, model) {
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    const response = await this.fetchWithDiagnostics('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1596,12 +1803,19 @@ Be specific. Reference node names/IDs. Be concise.`;
         model: model || 'llama-3.3-70b-versatile',
         messages: [{ role: 'user', content: prompt }],
         temperature: 0.3,
-        max_tokens: 1500,
+        max_tokens: 4096,
       }),
-    });
+    }, 'Groq');
+
+    this.setLastRateLimitInfo(this.extractRateLimitInfo(response, 'groq'));
 
     if (!response.ok) {
       const error = await response.json();
+      this.setLastRateLimitInfo({
+        ...(this.getLastRateLimitInfo() || {}),
+        error: error.error?.message || `Groq API error: ${response.status}`,
+        status: response.status,
+      });
       throw new Error(error.error?.message || 'Groq API error');
     }
 
@@ -1609,8 +1823,59 @@ Be specific. Reference node names/IDs. Be concise.`;
     return data.choices[0].message.content;
   }
 
+  async callGroqStream(prompt, apiKey, model, onChunk) {
+    const response = await this.fetchWithDiagnostics('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: model || 'llama-3.3-70b-versatile',
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.3,
+        max_tokens: 4096,
+        stream: true,
+      }),
+    }, 'Groq');
+
+    this.setLastRateLimitInfo(this.extractRateLimitInfo(response, 'groq'));
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      this.setLastRateLimitInfo({
+        ...(this.getLastRateLimitInfo() || {}),
+        error: error.error?.message || `Groq API error: ${response.statusText}`,
+        status: response.status,
+      });
+      throw new Error(error.error?.message || `Groq API error: ${response.statusText}`);
+    }
+
+    // Groq uses the same SSE streaming format as OpenAI
+    const reader = response.body?.getReader?.() ?? null;
+    if (reader) {
+      const decoder = new TextDecoder('utf-8');
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const chunk = decoder.decode(value, { stream: true });
+          this.processOpenAIChunk(chunk, onChunk);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+    } else {
+      for await (const chunk of response.body) {
+        this.processOpenAIChunk(new TextDecoder().decode(chunk), onChunk);
+      }
+    }
+
+    return '';
+  }
+
   async callMistral(prompt, apiKey, model) {
-    const response = await fetch('https://api.mistral.ai/v1/chat/completions', {
+    const response = await this.fetchWithDiagnostics('https://api.mistral.ai/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1622,7 +1887,7 @@ Be specific. Reference node names/IDs. Be concise.`;
         temperature: 0.3,
         max_tokens: 1500,
       }),
-    });
+    }, 'Mistral');
 
     if (!response.ok) {
       const error = await response.json();
@@ -1634,7 +1899,7 @@ Be specific. Reference node names/IDs. Be concise.`;
   }
 
   async callDeepSeek(prompt, apiKey, model) {
-    const response = await fetch('https://api.deepseek.com/chat/completions', {
+    const response = await this.fetchWithDiagnostics('https://api.deepseek.com/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1646,7 +1911,7 @@ Be specific. Reference node names/IDs. Be concise.`;
         temperature: 0.3,
         max_tokens: 1500,
       }),
-    });
+    }, 'DeepSeek');
 
     if (!response.ok) {
       const error = await response.json();
@@ -1658,7 +1923,7 @@ Be specific. Reference node names/IDs. Be concise.`;
   }
 
   async callDeepSeekStream(prompt, apiKey, model, onChunk) {
-    const response = await fetch('https://api.deepseek.com/chat/completions', {
+    const response = await this.fetchWithDiagnostics('https://api.deepseek.com/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1671,7 +1936,7 @@ Be specific. Reference node names/IDs. Be concise.`;
         max_tokens: 1500,
         stream: true,
       }),
-    });
+    }, 'DeepSeek');
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));

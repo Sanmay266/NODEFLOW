@@ -25,36 +25,22 @@ class StopNode extends ActionNode {
         // Since we don't have a "StopSignal" class visible here, check if we can return a specific structure
         // Looking at DataFlowEngine.js, it handles errors.
 
+        const stopData = {
+            stopped: true,
+            status: this.stopType,
+            message,
+            timestamp: new Date().toISOString(),
+        };
+
         if (this.stopType === 'error') {
             throw new Error(message || 'Workflow stopped by Stop Node');
         } else {
-            // For success stop, we might need to signal the engine to stop politely.
-            // If the engine doesn't have a specific "Stop" signal, throwing an error with a specific flag might work,
-            // or simply returning valid data but we need the engine to know to stop processing downstream.
-            // 
-            // NOTE: In many engines, a "Stop" node simply doesn't have outputs connected, effectively stopping that branch.
-            // But if we want to stop the *entire* workflow (including parallel branches), we need a signal.
-            // 
-            // Let's assume throwing an error with a specific property or name could be handled by the engine as a "Cancellation" or "Stop".
-            // But based on `DataFlowEngine.js` showing `cancellationTokens`, maybe we can't trigger cancellation from inside a node easily without a specific context method.
-            //
-            // However, if we just want to stop *this* branch, returning success is fine, and if there are no outputs connected, it ends.
-            // But "Stop Workflow" usually implies "Kill everything".
-            //
-            // Let's stick to throwing an Error for 'error' and maybe for 'success' we just log and return.
-            // If the user wants to truly kill the whole workflow, 'error' is the surest way currently.
-            //
-            // Wait, if I look at `DataFlowEngine.js`, it checks `cancellationToken?.cancelled`.
-            // It doesn't seem to expose a "cancel()" method to the node context directly in the `executeNode` method unless `context` has it.
-            // `ExecutionContext.js` might have something.
-
-            // For now, let's implement basic "End this branch" behavior for success.
-            return {
-                stopped: true,
-                status: this.stopType,
-                message: message,
-                timestamp: new Date().toISOString(),
-            };
+            // Throw a stop signal that DataFlowEngine recognises as a clean,
+            // successful workflow termination (not a failure).
+            const stopSignal = new Error(message || 'Workflow stopped by Stop Node');
+            stopSignal.isWorkflowStopSignal = true;
+            stopSignal.stopData = stopData;
+            throw stopSignal;
         }
     }
 

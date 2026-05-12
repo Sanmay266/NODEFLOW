@@ -25,6 +25,49 @@ import {
   Plus
 } from 'lucide-react';
 
+const getGroqRateLimitBadge = (rateLimitInfo) => {
+  if (!rateLimitInfo) return null;
+
+  const hasRetryAfter = rateLimitInfo.retryAfter !== null && rateLimitInfo.retryAfter !== undefined;
+  const remainingRequests = rateLimitInfo.remainingRequests;
+  const limitRequests = rateLimitInfo.limitRequests;
+  const remainingTokens = rateLimitInfo.remainingTokens;
+
+  if (hasRetryAfter) {
+    const cooldown = rateLimitInfo.retryAfter > 60
+      ? `${Math.ceil(rateLimitInfo.retryAfter / 60)}m`
+      : `${rateLimitInfo.retryAfter}s`;
+
+    return {
+      label: `Groq cooldown ${cooldown}`,
+      tone: 'bg-red-50 text-red-700 border-red-200'
+    };
+  }
+
+  if (typeof remainingRequests === 'number') {
+    const isLow = remainingRequests <= 3;
+    const total = typeof limitRequests === 'number' ? `/${limitRequests}` : '';
+    return {
+      label: `Groq tries left ${remainingRequests}${total}`,
+      tone: isLow ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+    };
+  }
+
+  if (typeof remainingTokens === 'number') {
+    return {
+      label: `Groq tokens left ${remainingTokens}`,
+      tone: remainingTokens <= 2000
+        ? 'bg-amber-50 text-amber-700 border-amber-200'
+        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+    };
+  }
+
+  return {
+    label: 'Groq quota unknown',
+    tone: 'bg-gray-50 text-gray-600 border-gray-200'
+  };
+};
+
 const WELCOME_MESSAGE = {
   role: 'assistant',
   content: `👋 Hi! I'm your workflow assistant. I can help you:
@@ -60,11 +103,14 @@ const CompassChat = ({
   const [error, setError] = useState(null);
   const [conversationId, setConversationId] = useState(null);
   const [followUpQuestions, setFollowUpQuestions] = useState([]);
+  const [rateLimitInfo, setRateLimitInfo] = useState(null);
   const [history, setHistory] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
   const messagesEndRef = useRef(null);
   const chatContainerRef = useRef(null);
   const inputRef = useRef(null);
+  const isOllamaProvider = llmConfig?.provider === 'ollama';
+  const hasConfiguredProvider = Boolean(llmConfig?.provider) && (isOllamaProvider || Boolean(llmConfig?.apiKey));
 
   // Auto-scroll to bottom when new messages arrive
   const scrollToBottom = () => {
@@ -106,6 +152,7 @@ const CompassChat = ({
       setConversationId(id);
       setShowHistory(false);
       setFollowUpQuestions([]);
+      setRateLimitInfo(null);
     } catch (err) {
       setError('Failed to load conversation');
     } finally {
@@ -118,6 +165,7 @@ const CompassChat = ({
     setConversationId(null);
     setShowHistory(false);
     setFollowUpQuestions([]);
+    setRateLimitInfo(null);
     setError(null);
   };
 
@@ -153,6 +201,7 @@ const CompassChat = ({
     setError(null);
     setLoading(true);
     setFollowUpQuestions([]);
+    setRateLimitInfo(null);
 
     try {
       // Determine endpoint based on whether workflow is saved
@@ -163,7 +212,13 @@ const CompassChat = ({
       const payload = {
         message: messageText.trim(),
         conversationId,
-        config: llmConfig.apiKey ? llmConfig : undefined
+        config: hasConfiguredProvider
+          ? {
+              provider: llmConfig.provider,
+              model: llmConfig.model,
+              apiKey: llmConfig.apiKey || undefined
+            }
+          : undefined
       };
 
       // Add workflow data for unsaved workflows
@@ -226,6 +281,8 @@ const CompassChat = ({
               if (metadata.followUpQuestions?.length > 0) {
                 setFollowUpQuestions(metadata.followUpQuestions);
               }
+
+              setRateLimitInfo(metadata.rateLimitInfo || null);
 
               setMessages(prev => {
                 const newMessages = [...prev];
@@ -296,14 +353,14 @@ const CompassChat = ({
           role: 'assistant',
           content: `❌ Sorry, I encountered an error: ${err.message}
           
-${!llmConfig.apiKey ? '\n💡 **Tip**: Configure an AI provider in Compass settings for more detailed assistance!' : ''}`,
+${!hasConfiguredProvider ? '\n💡 **Tip**: Configure an AI provider in Compass settings for more detailed assistance!' : ''}`,
           timestamp: new Date().toISOString()
         }];
       });
     } finally {
       setLoading(false);
     }
-  }, [workflow, workflowId, conversationId, llmConfig, loading]);
+  }, [workflow, workflowId, conversationId, llmConfig, loading, hasConfiguredProvider]);
 
   // Handle form submit
   const handleSubmit = (e) => {
@@ -341,6 +398,7 @@ ${!llmConfig.apiKey ? '\n💡 **Tip**: Configure an AI provider in Compass setti
 
   const hasMessages = messages.length > 1; // More than just welcome message
   const showSuggestions = !hasMessages && !loading;
+  const groqBadge = llmConfig?.provider === 'groq' ? getGroqRateLimitBadge(rateLimitInfo) : null;
 
   return (
     <div className="flex flex-col h-full bg-white relative">
@@ -386,9 +444,19 @@ ${!llmConfig.apiKey ? '\n💡 **Tip**: Configure an AI provider in Compass setti
               </div>
             )}
           </div>
-          {llmConfig.apiKey && (
-            <Sparkles size={12} className="text-indigo-500" title="AI-powered" />
-          )}
+          <div className="flex items-center gap-2">
+            {llmConfig.apiKey && (
+              <Sparkles size={12} className="text-indigo-500" title="AI-powered" />
+            )}
+            {groqBadge && (
+              <span
+                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide ${groqBadge.tone}`}
+                title={rateLimitInfo?.observedAt ? `Observed at ${new Date(rateLimitInfo.observedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Latest Groq rate-limit snapshot'}
+              >
+                {groqBadge.label}
+              </span>
+            )}
+          </div>
         </div>
         {hasMessages && (
           <button

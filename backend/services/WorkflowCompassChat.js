@@ -54,6 +54,10 @@ class WorkflowCompassChat {
       // Get workflow data
       const workflow = conversation.workflowSnapshot;
 
+      if (!workflow) {
+        throw new Error('Workflow data is missing from this conversation. Please start a new chat session.');
+      }
+
       // Run quick analysis if not already done
       if (!conversation.analysis) {
         conversation.analysis = this.compass.quickAnalyze(workflow);
@@ -102,6 +106,7 @@ class WorkflowCompassChat {
         suggestions: aiResponse.suggestions || [],
         followUpQuestions: aiResponse.followUpQuestions || [],
         referencedNodes: aiResponse.referencedNodes || [],
+        rateLimitInfo: this.compass.getLastRateLimitInfo ? this.compass.getLastRateLimitInfo() : null,
         timestamp: new Date().toISOString(),
       };
     } catch (error) {

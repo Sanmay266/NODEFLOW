@@ -19,6 +19,7 @@ import {
 const WorkflowList = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const navigate = useNavigate();
   const notifications = useNotifications();
 
@@ -31,29 +32,14 @@ const WorkflowList = () => {
     refresh: refreshWorkflows
   } = useOptimisticData('workflows-list', async () => {
     try {
+      setLoadError(null);
       const response = await api.workflows.list();
       const workflowsData = response.workflows || response || [];
       return Array.isArray(workflowsData) ? workflowsData : [];
     } catch (error) {
-      console.warn('Backend not available, using mock data');
-      const mockWorkflows = [
-        {
-          id: '1',
-          name: 'Data Processing Pipeline',
-          description: 'Automated data processing and validation workflow',
-          nodes: [{}, {}, {}],
-          updated_at: new Date().toISOString()
-        },
-        {
-          id: '2',
-          name: 'Email Notification System',
-          description: 'Send automated email notifications based on triggers',
-          nodes: [{}, {}],
-          updated_at: new Date(Date.now() - 86400000).toISOString()
-        }
-      ];
-      notifications.info('Using mock data (Backend unavailable)');
-      return mockWorkflows;
+      console.warn('Failed to load workflows:', error);
+      setLoadError(error.message || 'Failed to load workflows from the backend');
+      return [];
     }
   });
 
@@ -185,6 +171,12 @@ const WorkflowList = () => {
             </div>
 
             {/* Workflows List */}
+            {loadError && (
+              <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {loadError}
+              </div>
+            )}
+
             {filteredWorkflows.length === 0 ? (
               <div className="p-12 text-center border-dashed border-2 border-border/60 bg-transparent rounded-lg">
                 <div className="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center text-muted-foreground mx-auto mb-4">

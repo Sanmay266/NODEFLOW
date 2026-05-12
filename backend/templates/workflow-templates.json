@@ -2978,7 +2978,7 @@
                 ],
                 "operation": "append",
                 "sheetName": "Speakers 2026",
-                "spreadsheetId": "YOUR_SPREADSHEET_ID_HERE",
+                "spreadsheetId": "1UR9rMkCrzpzmrwSIV55xiRfBvDtqChaN2Tddkgl5v34",
                 "insertDataOption": "INSERT_ROWS",
                 "valueInputOption": "USER_ENTERED"
               },
@@ -3037,7 +3037,7 @@
               "config": {
                 "message": "⚠️ AV Alert: Speaker {{name}} requires special equipment for their session on {{date}}.",
                 "provider": "twilio",
-                "toNumber": "+19998887777",
+                  "toNumber": "+919061413682",
                 "messageType": "text"
               },
               "category": "messaging",
@@ -3216,6 +3216,325 @@
             "sourceHandle": "output",
             "targetHandle": "input"
           }
+        ]
+      }
+    },
+    {
+      "id": "template-google-sheets-email-processor",
+      "name": "Google Sheets Row Processor to Gmail",
+      "description": "Read rows from a Google Sheet, keep only rows with sendable status and email, then send Gmail messages with one Gmail node.",
+      "category": "Integration",
+      "icon": "zap",
+      "difficulty": "intermediate",
+      "estimatedTime": "8 min",
+      "tags": [
+        "google-sheets",
+        "gmail",
+        "email",
+        "data-processing",
+        "automation"
+      ],
+      "useCases": [
+        "Send follow-up emails from spreadsheet rows",
+        "Process lead or customer records from Google Sheets",
+        "Automate spreadsheet-driven outreach"
+      ],
+      "features": [
+        "Google Sheets read workflow",
+        "Hardcoded spreadsheet source",
+        "Per-row filtering with one Gmail node",
+        "Personalized Gmail delivery"
+      ],
+      "workflow": {
+        "name": "Google Sheets to Gmail Processor",
+        "description": "Fetch rows from Google Sheets and send one email per valid row",
+        "nodes": [
+          {
+            "id": "trigger-1",
+            "type": "manual-trigger",
+            "position": {
+              "x": 100,
+              "y": 300
+            },
+            "data": {
+              "name": "Start Import",
+              "description": "Run the sheet-to-email workflow",
+              "category": "triggers",
+              "config": {
+                "buttonText": "Process Sheet Rows",
+                "description": "Read Google Sheets data and send emails"
+              }
+            }
+          },
+          {
+            "id": "sheets-1",
+            "type": "google-sheets",
+            "position": {
+              "x": 350,
+              "y": 300
+            },
+            "data": {
+              "name": "Read Sheet Rows",
+              "description": "Load records from Google Sheets",
+              "category": "google",
+              "config": {
+                "operation": "read",
+                "spreadsheetId": "18JIXd_4h_zh8h-vnvVvTJiZ9Hr7cBm89xudhuOkh4hU",
+                "sheetName": "Leads",
+                "range": "A1:E20"
+              }
+            }
+          },
+          {
+            "id": "split-1",
+            "type": "split",
+            "position": {
+              "x": 650,
+              "y": 300
+            },
+            "data": {
+              "name": "Split Rows",
+              "description": "Process one sheet row at a time",
+              "category": "processors",
+              "config": {
+                "arrayField": "data",
+                "batchSize": 1
+              }
+            }
+          },
+          {
+            "id": "if-1",
+            "type": "if-else",
+            "position": {
+              "x": 950,
+              "y": 300
+            },
+            "data": {
+              "name": "Is Sendable Row?",
+              "description": "Only continue when email exists and status is allowed",
+              "category": "flow-control",
+              "config": {
+                "conditionType": "expression",
+                "condition": "!!data.email && ['ready', 'approved', 'send'].includes(String(data.status || '').toLowerCase())",
+                "passThrough": true
+              }
+            }
+          },
+          {
+            "id": "gmail-1",
+            "type": "gmail",
+            "position": {
+              "x": 1250,
+              "y": 300
+            },
+            "data": {
+              "name": "Send Personalized Email",
+              "description": "Deliver Gmail messages to all valid sheet recipients",
+              "category": "google",
+              "config": {
+                "operation": "send",
+                "to": "{{$json.email}}",
+                "subject": "NodeFlow Update for {{$json.name}}",
+                "body": "Hi {{$json.name}},\n\nThis is your update from {{$json.company}}.\n\nStatus: {{$json.status}}\nMessage: {{$json.notes}}\n\nRegards,\nNodeFlow Team"
+              }
+            }
+          }
+        ],
+        "connections": [
+          {
+            "id": "conn-1",
+            "source": "trigger-1",
+            "target": "sheets-1",
+            "sourceHandle": "trigger",
+            "targetHandle": "input"
+          },
+          {
+            "id": "conn-2",
+            "source": "sheets-1",
+            "target": "split-1",
+            "sourceHandle": "success",
+            "targetHandle": "input"
+          },
+          {
+            "id": "conn-3",
+            "source": "split-1",
+            "target": "if-1",
+            "sourceHandle": "output",
+            "targetHandle": "input"
+          },
+          {
+            "id": "conn-4",
+            "source": "if-1",
+            "target": "gmail-1",
+            "sourceHandle": "true",
+            "targetHandle": "input"
+          }
+        ]
+      }
+    },
+    {
+      "id": "template-google-telegram-morning-briefing",
+      "name": "Google Workspace Morning Briefing via Telegram",
+      "description": "Pulls unread Gmail count, today's Google Calendar events, pending Google Tasks, and recent Google Drive files — then composes a rich digest and sends it to Telegram",
+      "category": "Integration",
+      "icon": "message-circle",
+      "difficulty": "advanced",
+      "estimatedTime": "15 min",
+      "tags": ["google", "telegram", "gmail", "calendar", "tasks", "drive", "briefing", "digest", "demo"],
+      "useCases": [
+        "Daily morning productivity briefing",
+        "Multi-service Google Workspace digest",
+        "Telegram bot personal assistant"
+      ],
+      "features": [
+        "Parallel Google API calls (Gmail, Calendar, Tasks, Drive)",
+        "Merge node to combine 4 data streams",
+        "Custom Code node for rich digest formatting",
+        "Telegram delivery with Markdown formatting"
+      ],
+      "workflow": {
+        "name": "Google Workspace Morning Briefing via Telegram",
+        "description": "Aggregate Google Workspace data and deliver a Telegram digest",
+        "nodes": [
+          {
+            "id": "trigger-1",
+            "type": "manual-trigger",
+            "position": { "x": 100, "y": 300 },
+            "data": {
+              "name": "Start Briefing",
+              "description": "Click to generate your daily digest",
+              "category": "triggers",
+              "config": {
+                "buttonText": "Generate Briefing",
+                "description": "Fetches Gmail, Calendar, Tasks, and Drive data then sends a Telegram summary"
+              }
+            }
+          },
+          {
+            "id": "gmail-1",
+            "type": "gmail",
+            "position": { "x": 400, "y": 100 },
+            "data": {
+              "name": "Unread Emails",
+              "description": "Fetch unread Gmail messages",
+              "category": "integrations",
+              "config": {
+                "operation": "search",
+                "query": "is:unread",
+                "maxResults": 10
+              }
+            }
+          },
+          {
+            "id": "calendar-1",
+            "type": "google-calendar",
+            "position": { "x": 400, "y": 250 },
+            "data": {
+              "name": "Today's Events",
+              "description": "Get today's calendar events",
+              "category": "integrations",
+              "config": {
+                "resource": "event",
+                "operation": "getMany",
+                "calendarId": "primary"
+              }
+            }
+          },
+          {
+            "id": "tasks-1",
+            "type": "google-tasks",
+            "position": { "x": 400, "y": 400 },
+            "data": {
+              "name": "Pending Tasks",
+              "description": "List incomplete tasks",
+              "category": "integrations",
+              "config": {
+                "resource": "task",
+                "taskOperation": "list",
+                "taskListId": "@default",
+                "showCompleted": false,
+                "maxResults": 15
+              }
+            }
+          },
+          {
+            "id": "drive-1",
+            "type": "google-drive",
+            "position": { "x": 400, "y": 550 },
+            "data": {
+              "name": "Recent Files",
+              "description": "List recently modified Drive files",
+              "category": "integrations",
+              "config": {
+                "resource": "file",
+                "operation": "list",
+                "folderId": "root"
+              }
+            }
+          },
+          {
+            "id": "merge-1",
+            "type": "merge",
+            "position": { "x": 750, "y": 300 },
+            "data": {
+              "name": "Combine All Data",
+              "description": "Merge Gmail, Calendar, Tasks, Drive",
+              "category": "processors",
+              "config": {
+                "mergeMode": "append",
+                "waitForAll": true
+              },
+              "inputs": [
+                { "id": "input1", "name": "Gmail", "type": "main" },
+                { "id": "input2", "name": "Calendar", "type": "main" },
+                { "id": "input3", "name": "Tasks", "type": "main" },
+                { "id": "input4", "name": "Drive", "type": "main" }
+              ]
+            }
+          },
+          {
+            "id": "code-1",
+            "type": "code",
+            "position": { "x": 1050, "y": 300 },
+            "data": {
+              "name": "Compose Digest",
+              "description": "Build formatted Telegram message",
+              "category": "processors",
+              "config": {
+                "code": "// Unwrap merged inputs\nvar raw = inputs;\nif (raw && raw.merged && Array.isArray(raw.merged)) {\n  raw = raw.merged;\n}\nvar items = Array.isArray(raw) ? raw : [raw];\n\n// Helper — pull data from merge items by key patterns\nfunction findData(items, keys) {\n  for (var i = 0; i < items.length; i++) {\n    var item = items[i];\n    if (!item) continue;\n    for (var k = 0; k < keys.length; k++) {\n      if (item[keys[k]] !== undefined) return item[keys[k]];\n    }\n    if (item.data) {\n      for (var k2 = 0; k2 < keys.length; k2++) {\n        if (item.data[keys[k2]] !== undefined) return item.data[keys[k2]];\n      }\n    }\n  }\n  return null;\n}\n\n// Extract sections\nvar emails = findData(items, ['messages', 'emails', 'resultSizeEstimate']) || [];\nvar events = findData(items, ['events', 'items', 'summary']) || [];\nvar tasks  = findData(items, ['tasks', 'items', 'title']) || [];\nvar files  = findData(items, ['files', 'items', 'name']) || [];\n\nvar emailCount = Array.isArray(emails) ? emails.length : (typeof emails === 'number' ? emails : 0);\nvar eventList  = Array.isArray(events) ? events : [];\nvar taskList   = Array.isArray(tasks)  ? tasks  : [];\nvar fileList   = Array.isArray(files)  ? files  : [];\n\n// Build digest\nvar now = new Date();\nvar dateStr = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });\n\nvar msg = '';\nmsg += '📋 *Morning Briefing*\n';\nmsg += '📅 ' + dateStr + '\n';\nmsg += '━━━━━━━━━━━━━━━━━━\n\n';\n\n// Gmail\nmsg += '📧 *Gmail* — ' + emailCount + ' unread\n';\nif (Array.isArray(emails) && emails.length > 0) {\n  var shown = emails.slice(0, 5);\n  for (var e = 0; e < shown.length; e++) {\n    var subj = shown[e].subject || shown[e].snippet || 'No subject';\n    var from = shown[e].from || '';\n    msg += '  • ' + subj + (from ? ' (_' + from + '_)' : '') + '\n';\n  }\n}\nmsg += '\n';\n\n// Calendar\nmsg += '📅 *Calendar* — ' + eventList.length + ' event(s)\n';\nfor (var c = 0; c < eventList.length && c < 5; c++) {\n  var ev = eventList[c];\n  var title = ev.summary || ev.title || 'Untitled';\n  var time  = ev.start ? (ev.start.dateTime || ev.start.date || '') : '';\n  if (time) {\n    try { time = new Date(time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); } catch(x) {}\n  }\n  msg += '  • ' + (time ? time + ' — ' : '') + title + '\n';\n}\nmsg += '\n';\n\n// Tasks\nmsg += '✅ *Tasks* — ' + taskList.length + ' pending\n';\nfor (var t = 0; t < taskList.length && t < 5; t++) {\n  var tk = taskList[t];\n  var tTitle = tk.title || tk.name || 'Untitled';\n  var due = tk.due ? ' (due ' + tk.due.split('T')[0] + ')' : '';\n  msg += '  • ' + tTitle + due + '\n';\n}\nmsg += '\n';\n\n// Drive\nmsg += '📁 *Drive* — ' + fileList.length + ' recent file(s)\n';\nfor (var f = 0; f < fileList.length && f < 5; f++) {\n  var fl = fileList[f];\n  var fName = fl.name || fl.title || 'Untitled';\n  msg += '  • ' + fName + '\n';\n}\nmsg += '\n━━━━━━━━━━━━━━━━━━\n';\nmsg += '⚡ _Powered by NodeFlow_';\n\nreturn { digest: msg, stats: { emails: emailCount, events: eventList.length, tasks: taskList.length, files: fileList.length } };",
+                "timeout": 10000
+              }
+            }
+          },
+          {
+            "id": "telegram-1",
+            "type": "telegram",
+            "position": { "x": 1350, "y": 300 },
+            "data": {
+              "name": "Send Briefing",
+              "description": "Deliver digest to Telegram",
+              "category": "messaging",
+              "config": {
+                "action": "sendMessage",
+                "chatId": "YOUR_TELEGRAM_CHAT_ID",
+                "message": "{{$json.digest}}",
+                "parseMode": "Markdown",
+                "disableWebPagePreview": true
+              }
+            }
+          }
+        ],
+        "connections": [
+          { "id": "c1", "source": "trigger-1", "target": "gmail-1", "sourceHandle": "output", "targetHandle": "input" },
+          { "id": "c2", "source": "trigger-1", "target": "calendar-1", "sourceHandle": "output", "targetHandle": "input" },
+          { "id": "c3", "source": "trigger-1", "target": "tasks-1", "sourceHandle": "output", "targetHandle": "input" },
+          { "id": "c4", "source": "trigger-1", "target": "drive-1", "sourceHandle": "output", "targetHandle": "input" },
+          { "id": "c5", "source": "gmail-1", "target": "merge-1", "sourceHandle": "success", "targetHandle": "input1" },
+          { "id": "c6", "source": "calendar-1", "target": "merge-1", "sourceHandle": "success", "targetHandle": "input2" },
+          { "id": "c7", "source": "tasks-1", "target": "merge-1", "sourceHandle": "success", "targetHandle": "input3" },
+          { "id": "c8", "source": "drive-1", "target": "merge-1", "sourceHandle": "success", "targetHandle": "input4" },
+          { "id": "c9", "source": "merge-1", "target": "code-1", "sourceHandle": "output", "targetHandle": "input" },
+          { "id": "c10", "source": "code-1", "target": "telegram-1", "sourceHandle": "output", "targetHandle": "input" }
         ]
       }
     }

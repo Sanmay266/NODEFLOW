@@ -66,6 +66,15 @@ class BaseNode {
       const endTime = performance.now();
       const executionTime = endTime - startTime;
 
+      // Stop signals are intentional and should not be reported as node failures.
+      if (error.isWorkflowStopSignal) {
+        this.logger.log(`Node ${this.id} requested workflow stop`, {
+          executionTime: Math.round(executionTime),
+          stopData: error.stopData,
+        });
+        throw error;
+      }
+
       this.logger.error(`Node ${this.id} failed`, error);
 
       throw new Error(`${this.type} node execution failed: ${error.message}`);

@@ -143,34 +143,21 @@ class ScheduleTriggerNode extends TriggerNode {
 
   // Get next execution time
   getNextExecutionTime() {
-    if (!this.cronTask || !this.enabled) return null;
-    
+    if (!this.enabled) return null;
+    return this.calculateNextExecution();
+  }
+
+  calculateNextExecution() {
     try {
-      // This is a simplified calculation - in a real implementation,
-      // you'd use a proper cron parser library
-      return this.calculateNextExecution();
+      const cronParser = require('cron-parser');
+      const interval = cronParser.parseExpression(this.cronExpression, {
+        tz: this.timezone || 'UTC',
+      });
+      return interval.next().toISOString();
     } catch (error) {
       this.logger.error('Failed to calculate next execution time', error);
       return null;
     }
-  }
-
-  calculateNextExecution() {
-    // Simplified next execution calculation
-    // In production, use a library like 'cron-parser'
-    const now = new Date();
-    const parts = this.cronExpression.split(' ');
-    
-    if (parts.length !== 5) {
-      return null;
-    }
-    
-    // This is a very basic implementation
-    // For production, use proper cron parsing
-    const next = new Date(now);
-    next.setMinutes(next.getMinutes() + 1); // Simplified: next minute
-    
-    return next.toISOString();
   }
 
   updateNextExecution() {

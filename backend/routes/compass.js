@@ -304,6 +304,7 @@ router.post('/chat/:workflowId', authenticateToken, async (req, res) => {
       suggestions: response.suggestions,
       followUpQuestions: response.followUpQuestions,
       referencedNodes: response.referencedNodes,
+      rateLimitInfo: response.rateLimitInfo,
       timestamp: response.timestamp,
     }));
 
@@ -387,6 +388,7 @@ router.post('/chat', authenticateToken, async (req, res) => {
       suggestions: response.suggestions,
       followUpQuestions: response.followUpQuestions,
       referencedNodes: response.referencedNodes,
+      rateLimitInfo: response.rateLimitInfo,
       timestamp: response.timestamp,
     }));
 

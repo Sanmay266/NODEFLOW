@@ -120,7 +120,15 @@ const Templates = () => {
       setLoading(true);
       setError(null);
       const response = await api.get('/templates');
-      setTemplates(response.data?.templates || response.templates || response || []);
+      const raw = response.data?.templates || response.templates || response || [];
+      // Deduplicate by name (keep the first occurrence)
+      const seen = new Set();
+      const unique = raw.filter(t => {
+        if (seen.has(t.name)) return false;
+        seen.add(t.name);
+        return true;
+      });
+      setTemplates(unique);
     } catch (err) {
       console.error('Failed to load templates:', err);
       setError('Failed to load templates. Please try again.');

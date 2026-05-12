@@ -12,6 +12,7 @@ const SchedulerPanel = () => {
   const [schedules, setSchedules] = useState([]);
   const [workflows, setWorkflows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingSchedule, setEditingSchedule] = useState(null);
   const [error, setError] = useState(null);
@@ -21,7 +22,7 @@ const SchedulerPanel = () => {
   const [runningSchedule, setRunningSchedule] = useState(null);
 
   useEffect(() => {
-    loadData();
+    loadData({ initialLoad: true });
   }, []);
 
   useEffect(() => {
@@ -31,9 +32,14 @@ const SchedulerPanel = () => {
     }
   }, [successMessage]);
 
-  const loadData = async () => {
+  const loadData = async ({ initialLoad = false } = {}) => {
     try {
-      setLoading(true);
+      if (initialLoad) {
+        setLoading(true);
+      } else {
+        setRefreshing(true);
+      }
+
       const [schedulesResponse, workflowsResponse] = await Promise.all([
         api.get('/scheduler/schedules'),
         api.get('/workflows')
@@ -47,7 +53,11 @@ const SchedulerPanel = () => {
       console.error('Error loading scheduler data:', err);
       setError('Failed to load scheduler data');
     } finally {
-      setLoading(false);
+      if (initialLoad) {
+        setLoading(false);
+      } else {
+        setRefreshing(false);
+      }
     }
   };
 
@@ -135,7 +145,7 @@ const SchedulerPanel = () => {
       setEditingSchedule(null);
       await loadData();
     } catch (err) {
-      throw new Error('Failed to save schedule');
+      throw new Error(err?.message || err?.data?.error || 'Failed to save schedule');
     }
   };
 
@@ -153,7 +163,7 @@ const SchedulerPanel = () => {
   };
 
   if (loading) {
-    return null; // Return empty state during load as per user feedback to reduce skeleton flashing
+    return null;
   }
 
   return (
@@ -167,6 +177,12 @@ const SchedulerPanel = () => {
               <div className="flex items-center gap-1.5 px-2 py-1 bg-green-50 text-green-700 rounded-full text-xs font-medium">
                 <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
                 {stats.active} Active
+              </div>
+            )}
+            {refreshing && (
+              <div className="flex items-center gap-1.5 px-2 py-1 bg-secondary text-muted-foreground rounded-full text-xs font-medium">
+                <RefreshCw size={12} className="animate-spin" />
+                Refreshing
               </div>
             )}
           </div>
@@ -270,10 +286,11 @@ const SchedulerPanel = () => {
               </div>
               <button
                 onClick={loadData}
-                className="p-2 border border-border/50 rounded-lg hover:bg-secondary transition-colors"
+                disabled={refreshing}
+                className="p-2 border border-border/50 rounded-lg hover:bg-secondary transition-colors disabled:opacity-60"
                 title="Refresh"
               >
-                <RefreshCw size={16} />
+                <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
               </button>
             </div>
           </div>

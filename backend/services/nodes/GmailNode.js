@@ -82,9 +82,59 @@ class GmailNode extends ActionNode {
   }
 
   async sendEmail(inputData) {
-    const to = inputData.to || this.resolveConfigValue(this.to);
-    const cc = inputData.cc || this.resolveConfigValue(this.cc);
-    const bcc = inputData.bcc || this.resolveConfigValue(this.bcc);
+    if (Array.isArray(inputData)) {
+      const sendResults = [];
+
+      for (const item of inputData) {
+        const to = item.to || this.processTemplate(this.to, item, this._execContext);
+        const cc = item.cc || this.processTemplate(this.cc, item, this._execContext);
+        const bcc = item.bcc || this.processTemplate(this.bcc, item, this._execContext);
+        const subject = item.subject || this.processTemplate(this.subject, item, this._execContext);
+        const body = item.body || this.processTemplate(this.body, item, this._execContext);
+        const bodyType = item.bodyType || this.bodyType;
+
+        if (!to) {
+          throw new Error('Recipient (to) is required');
+        }
+        if (!subject) {
+          throw new Error('Subject is required');
+        }
+
+        this.validateEmailList(to, 'recipient (to)');
+        if (cc) this.validateEmailList(cc, 'CC');
+        if (bcc) this.validateEmailList(bcc, 'BCC');
+
+        const message = this.createMimeMessage({ to, cc, bcc, subject, body, bodyType });
+        const encodedMessage = Buffer.from(message).toString('base64')
+          .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+        const response = await this.makeGoogleRequest(
+          'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
+          'POST',
+          { raw: encodedMessage },
+        );
+
+        sendResults.push({
+          messageId: response.id,
+          threadId: response.threadId,
+          to,
+          subject,
+          sent: true,
+        });
+      }
+
+      this.operationCount += sendResults.length;
+
+      return {
+        sent: true,
+        recipientCount: sendResults.length,
+        messages: sendResults,
+      };
+    }
+
+    let to = inputData.to || this.resolveConfigValue(this.to);
+    let cc = inputData.cc || this.resolveConfigValue(this.cc);
+    let bcc = inputData.bcc || this.resolveConfigValue(this.bcc);
     const subject = inputData.subject || this.resolveConfigValue(this.subject);
     const body = inputData.body || this.resolveConfigValue(this.body);
     const bodyType = inputData.bodyType || this.bodyType;
@@ -92,17 +142,9 @@ class GmailNode extends ActionNode {
     if (!to) throw new Error('Recipient (to) is required');
     if (!subject) throw new Error('Subject is required');
 
-    // FIXED: Runtime email validation after variable resolution
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (to && !emailRegex.test(to)) {
-      throw new Error(`Invalid email format for recipient (to): ${to}`);
-    }
-    if (cc && !emailRegex.test(cc)) {
-      throw new Error(`Invalid email format for CC: ${cc}`);
-    }
-    if (bcc && !emailRegex.test(bcc)) {
-      throw new Error(`Invalid email format for BCC: ${bcc}`);
-    }
+    this.validateEmailList(to, 'recipient (to)');
+    if (cc) this.validateEmailList(cc, 'CC');
+    if (bcc) this.validateEmailList(bcc, 'BCC');
 
     const message = this.createMimeMessage({ to, cc, bcc, subject, body, bodyType });
     const encodedMessage = Buffer.from(message).toString('base64')
@@ -348,6 +390,46 @@ class GmailNode extends ActionNode {
     return message;
   }
 
+  extractRecipientsFromArray(items, fieldNames = ['email']) {
+    const recipients = [];
+
+    for (const item of items) {
+      if (!item || typeof item !== 'object') continue;
+
+      for (const fieldName of fieldNames) {
+        const value = item[fieldName];
+        if (typeof value === 'string' && value.trim()) {
+          recipients.push(value.trim());
+          break;
+        }
+      }
+    }
+
+    return [...new Set(recipients)];
+  }
+
+  parseEmailList(value) {
+    return String(value)
+      .split(',')
+      .map(email => email.trim())
+      .filter(Boolean);
+  }
+
+  validateEmailList(value, label) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const emails = this.parseEmailList(value);
+
+    if (emails.length === 0) {
+      throw new Error(`Invalid email format for ${label}: ${value}`);
+    }
+
+    for (const email of emails) {
+      if (!emailRegex.test(email)) {
+        throw new Error(`Invalid email format for ${label}: ${value}`);
+      }
+    }
+  }
+
   async makeGoogleRequest(url, method, body = null) {
     // Use GoogleApiHelper for automatic token refresh
     return await googleApiHelper.makeRequest(url, method, this.credentials, body);
@@ -450,10 +532,7 @@ class GmailNode extends ActionNode {
       }
       // Basic email validation
       if (config.to && !config.to.includes('{{')) {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(config.to)) {
-          throw new Error('Invalid email format for recipient (to)');
-        }
+        this.validateEmailList(config.to, 'recipient (to)');
       }
       if (!config.subject) {
         throw new Error('Subject is required for send operation');
@@ -499,17 +578,11 @@ class GmailNode extends ActionNode {
 
     // Validate CC and BCC email formats
     if (config.cc && !config.cc.includes('{{')) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(config.cc)) {
-        throw new Error('Invalid email format for CC');
-      }
+      this.validateEmailList(config.cc, 'CC');
     }
 
     if (config.bcc && !config.bcc.includes('{{')) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(config.bcc)) {
-        throw new Error('Invalid email format for BCC');
-      }
+      this.validateEmailList(config.bcc, 'BCC');
     }
 
     return super.validateConfig(config);

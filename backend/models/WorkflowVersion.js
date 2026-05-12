@@ -53,6 +53,8 @@ class WorkflowVersion {
         console.error('WorkflowVersion.createVersion error:', error);
         throw error;
       }
+
+      await new Promise(resolve => setTimeout(resolve, attempt * 50));
     }
 
     throw new Error('Failed to create workflow version after retries');

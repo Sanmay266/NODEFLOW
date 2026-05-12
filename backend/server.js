@@ -12,7 +12,6 @@ const logger = require('./utils/logger');
 const { apiLimiter } = require('./middleware/rateLimiter');
 const auditService = require('./services/AuditService');
 // New advanced services
-const executionScheduler = require('./services/ExecutionScheduler');
 const executionCleanupService = require('./services/ExecutionCleanupService');
 // Initialize Supabase client
 require('./config/supabase');
@@ -170,9 +169,6 @@ schedulerService.initialize().catch(console.error);
 // Start worker service for background job processing
 workerService.start().catch(console.error);
 
-// Start execution scheduler for workflow scheduling
-executionScheduler.start().catch(console.error);
-
 // Start execution cleanup service
 executionCleanupService.start();
 
@@ -198,9 +194,6 @@ const gracefulShutdown = async () => {
     });
 
     await schedulerService.stop();
-
-    // Stop execution scheduler
-    executionScheduler.stop();
 
     // Stop execution cleanup service
     executionCleanupService.stop();

@@ -33,6 +33,7 @@ const notificationService = require('./NotificationService');
 const executionCostService = require('./ExecutionCostService');
 const executionControlService = require('./ExecutionControlService');
 const debugService = require('./DebugService');
+const { v4: uuidv4 } = require('uuid');
 
 // Execution metrics collector with enhanced tracking
 class ExecutionMetrics {
@@ -120,6 +121,7 @@ class DataFlowEngine {
       checkpointInterval = 1, // checkpoint every N nodes (0 = disabled, 1 = every node)
       skipValidation = false, // skip validation (useful for partial execution/testing)
       priority = 5, // execution priority (0=critical, 1=high, 5=normal, 10=low)
+      webhookResponse = null, // Express res object — used by HttpResponseNode
     } = options;
 
     this.logger.log('executeWorkflow called', { workflowId: workflow.id, executionMode, priority });
@@ -141,6 +143,11 @@ class DataFlowEngine {
         // Start new execution
         context = new ExecutionContext(workflow.id, userId, resumeExecutionId || options.executionId);
         this.activeExecutions.set(context.executionId, context);
+      }
+
+      // Expose webhookResponse so HttpResponseNode can send a custom HTTP response
+      if (webhookResponse) {
+        context.setWebhookResponse(webhookResponse);
       }
 
       // Store cancellation token
@@ -190,6 +197,7 @@ class DataFlowEngine {
       });
 
       context.setStatus('running');
+      await this.ensureExecutionRecord(context, workflow);
 
       // Initialize execution log service for this execution
       executionLogService.initializeExecution(context.executionId, {
@@ -356,6 +364,7 @@ class DataFlowEngine {
 
       // Complete execution in log service
       executionLogService.completeExecution(context.executionId, 'completed', executionResult);
+      await this.persistExecutionResult(context, workflow, 'completed');
 
       // End tracing
       tracingService.endWorkflowTrace(traceSpan, true);
@@ -420,6 +429,35 @@ class DataFlowEngine {
       };
 
     } catch (error) {
+      // A stop signal from StopNode (success type) is a clean workflow end, not a failure
+      if (error.isWorkflowStopSignal && context) {
+        context.setStatus('completed');
+        await this.saveCheckpoint(context);
+
+        const summary = context.getSummary();
+        executionLogService.addLog(context.executionId, {
+          level: 'info',
+          message: `Workflow stopped early: ${error.message}`,
+          data: error.stopData,
+        });
+        executionLogService.completeExecution(context.executionId, 'completed');
+        await this.persistExecutionResult(context, workflow, 'completed');
+        tracingService.endWorkflowTrace(traceSpan, true);
+        metricsService.recordWorkflowComplete(workflow.id, summary.totalTime, 'completed');
+        if (userId) {
+          WebSocketService.notifyWorkflowCompleted(userId, context.executionId, true, error.stopData);
+        }
+        this.executionMetrics.recordExecution({ success: true, totalTime: summary.totalTime });
+        return {
+          success: true,
+          stopped: true,
+          executionId: context.executionId,
+          summary,
+          result: error.stopData,
+          traceId: traceSpan?.traceId,
+        };
+      }
+
       if (context) {
         const isCancelled = cancellationToken.cancelled;
         const isTimeout = error.message?.includes('timeout');
@@ -453,6 +491,11 @@ class DataFlowEngine {
         // Complete execution in log service with failed status
         executionLogService.completeExecution(
           context.executionId,
+          isCancelled ? 'cancelled' : 'failed',
+        );
+        await this.persistExecutionResult(
+          context,
+          workflow,
           isCancelled ? 'cancelled' : 'failed',
         );
 
@@ -742,19 +785,25 @@ class DataFlowEngine {
   async executeNode(nodeId, executionGraph, context, callbacks = {}) {
     const { onNodeStart, onNodeComplete, onNodeError, enableCaching = true } = callbacks;
     let nodeInstance = null;
+    let nodeConfig = null;
+    let nodeType = 'unknown';
+    let config = {};
+    let nodeName = nodeId;
+    let nodeInputs = null;
+    let nodeStartTime = Date.now();
 
     try {
       context.setCurrentNode(nodeId);
 
-      const nodeConfig = executionGraph.nodes[nodeId];
+      nodeConfig = executionGraph.nodes[nodeId];
       if (!nodeConfig) {
         throw new Error(`Node configuration not found: ${nodeId}`);
       }
 
-      const nodeType = nodeConfig.type;
-      const config = nodeConfig.data?.config || {};
+      nodeType = nodeConfig.type;
+      config = nodeConfig.data?.config || {};
 
-      const nodeName = nodeConfig.data?.label || nodeType || nodeId;
+      nodeName = nodeConfig.data?.label || nodeType || nodeId;
 
       this.logger.log(`Executing node: ${nodeId}`, {
         nodeType,
@@ -788,29 +837,24 @@ class DataFlowEngine {
       const credentialId = nodeConfig.data?.credentialId || nodeConfig.data?.config?.credentialId;
       if (credentialId) {
         try {
-          // DEBUG LOG
-          this.logger.log(`[DEBUG] Node ${nodeId} (${nodeConfig.type}) found credentialId: ${credentialId}`);
           const credentials = await CredentialService.getDecryptedCredential(credentialId);
 
-          // CRITICAL FIX: Add credential ID and user ID to credentials for token refresh persistence
+          // Add credential ID and user ID to credentials for token refresh persistence
           if (credentials && credentials.data) {
             credentials.data._credentialId = credentialId;
             credentials.data._userId = context.userId;
-            this.logger.log(`[DEBUG] Node ${nodeId} decrypted credentials successfully. hasAccessToken: ${!!credentials.data.accessToken}`);
           } else {
-            this.logger.warn(`[DEBUG] Node ${nodeId} credentials object was empty or invalid`);
+            this.logger.warn(`Credentials object empty or invalid for node ${nodeId}`);
           }
 
           context.setNodeCredentials(nodeId, credentials);
         } catch (error) {
           this.logger.warn(`Failed to inject credentials for node ${nodeId}`, error);
         }
-      } else {
-        this.logger.log(`[DEBUG] Node ${nodeId} (${nodeConfig.type}) has no credentialId in config.`);
       }
 
       // Get inputs from connected nodes
-      const nodeInputs = context.getNodeInputs(nodeId, executionGraph.nodes[nodeId].inputs || []);
+      nodeInputs = context.getNodeInputs(nodeId, executionGraph.nodes[nodeId].inputs || []);
 
       // Validate inputs before execution (schema-based validation)
       const inputValidation = nodeInputOutputValidator.validateInputs(nodeType, nodeInputs, config);
@@ -880,7 +924,6 @@ class DataFlowEngine {
       const breakerName = this.getCircuitBreakerName(nodeType);
 
       // Execute node with optional caching
-      const nodeStartTime = Date.now();
       let result;
 
       if (enableCaching && cacheService.isCacheable(nodeType)) {
@@ -992,10 +1035,55 @@ class DataFlowEngine {
       return result;
 
     } catch (error) {
+      // Propagate stop signals without treating them as node errors
+      if (error.isWorkflowStopSignal) {
+        const stopData = error.stopData || {
+          stopped: true,
+          status: 'success',
+          message: error.message,
+          timestamp: new Date().toISOString(),
+        };
+
+        const executionTime = Date.now() - nodeStartTime;
+        const completedResult = {
+          success: true,
+          data: stopData,
+          nodeId,
+          nodeType,
+          executionTime,
+          timestamp: new Date().toISOString(),
+          stopped: true,
+        };
+
+        context.setNodeResult(nodeId, completedResult);
+        context.setNodeExecutionTime(nodeId, executionTime);
+
+        executionLogService.updateNodeStatus(context.executionId, nodeId, {
+          status: 'success',
+          inputs: nodeInputs,
+          outputs: stopData,
+          executionTime,
+          completedAt: new Date().toISOString(),
+        });
+
+        if (onNodeComplete) {
+          await onNodeComplete(nodeId, completedResult);
+        }
+
+        if (context.userId) {
+          WebSocketService.notifyWorkflowProgress(context.userId, context.executionId, nodeId, 'completed', {
+            ...completedResult,
+            inputs: nodeInputs,
+          });
+        }
+
+        throw error;
+      }
+
       const isTimeout = error.message?.includes('timeout');
-      const nodeConfig = executionGraph.nodes[nodeId];
-      const nodeType = nodeConfig?.type || 'unknown';
-      const nodeName = nodeConfig?.data?.label || nodeType || nodeId;
+      const errorNodeConfig = executionGraph.nodes[nodeId];
+      const errorNodeType = errorNodeConfig?.type || nodeType || 'unknown';
+      const errorNodeName = errorNodeConfig?.data?.label || errorNodeType || nodeId;
 
       const errorResult = {
         success: false,
@@ -1009,12 +1097,12 @@ class DataFlowEngine {
       context.addError(nodeId, error);
 
       // Log node error
-      const errorInputData = context.getNodeInputs ? context.getNodeInputs(nodeId, nodeConfig?.inputs || []) : null;
+      const errorInputData = context.getNodeInputs ? context.getNodeInputs(nodeId, errorNodeConfig?.inputs || []) : null;
       executionLogService.addLog(context.executionId, {
         level: 'error',
         nodeId,
-        nodeName,
-        message: `Node "${nodeName}" failed: ${error.message}`,
+        nodeName: errorNodeName,
+        message: `Node "${errorNodeName}" failed: ${error.message}`,
         stack: error.stack,
         inputData: errorInputData,
       });
@@ -1032,7 +1120,7 @@ class DataFlowEngine {
       this.executionMetrics.recordNodeExecution({ success: false });
 
       // Record Prometheus metrics
-      metricsService.recordNodeError(nodeType, isTimeout ? 'timeout' : 'error');
+      metricsService.recordNodeError(errorNodeType, isTimeout ? 'timeout' : 'error');
 
       this.logger.error(`Node execution failed: ${nodeId}`, {
         error: error.message,
@@ -1049,6 +1137,30 @@ class DataFlowEngine {
         WebSocketService.notifyWorkflowProgress(context.userId, context.executionId, nodeId, 'failed', {
           error: error.message,
           inputs: errorInputData,
+        });
+      }
+
+      // Dispatch error to any ErrorTriggerNode in the workflow
+      const errorTriggerNodeIds = Object.entries(executionGraph.nodes)
+        .filter(([, cfg]) => cfg.type === 'error-trigger')
+        .map(([id]) => id);
+
+      for (const errorTriggerNodeId of errorTriggerNodeIds) {
+        if (context.hasNodeExecuted(errorTriggerNodeId)) continue;
+        context.setErrorData({
+          type: 'execution',
+          message: error.message,
+          nodeId,
+          nodeType: errorNodeType,
+          nodeName: errorNodeName,
+          severity: 'error',
+          timestamp: new Date().toISOString(),
+          stack: error.stack,
+          workflowId: context.workflowId,
+          executionId: context.executionId,
+        });
+        await this.executeNode(errorTriggerNodeId, executionGraph, context, {}).catch(triggerErr => {
+          this.logger.warn(`ErrorTriggerNode ${errorTriggerNodeId} failed`, triggerErr);
         });
       }
 
@@ -1279,7 +1391,7 @@ class DataFlowEngine {
   async saveCheckpoint(context) {
     const supabase = require('../config/supabase');
     try {
-      const state = JSON.stringify(context.toJSON());
+      const state = context.toJSON();
       const circuitBreaker = require('./CircuitBreakerService');
 
       await circuitBreaker.execute('system-db', async () => {
@@ -1312,24 +1424,82 @@ class DataFlowEngine {
    */
   async loadExecutionState(executionId) {
     const supabase = require('../config/supabase');
+    const { data: row, error } = await supabase
+      .from('executions')
+      .select('state')
+      .eq('id', executionId)
+      .single();
+
+    if (error) throw error;
+    if (!row || !row.state) {
+      return null;
+    }
+
+    const state = typeof row.state === 'string' ? JSON.parse(row.state) : row.state;
+    const context = ExecutionContext.fromJSON(state);
+    // Do not add to activeExecutions here, it's handled by executeWorkflow
+    return context;
+  }
+
+  async ensureExecutionRecord(context, workflow) {
+    const supabase = require('../config/supabase');
+
     try {
-      const { data: row, error } = await supabase
+      const startedAt = new Date(context.startTime).toISOString();
+      const { error } = await supabase
         .from('executions')
-        .select('state')
-        .eq('id', executionId)
-        .single();
+        .upsert([{
+          id: context.executionId,
+          workflow_id: workflow.id,
+          status: context.status,
+          started_at: startedAt,
+          updated_at: new Date().toISOString(),
+        }], {
+          onConflict: 'id',
+        });
 
-      if (error) throw error;
-      if (!row || !row.state) {
-        return null;
+      if (error) {
+        throw error;
       }
-
-      const state = typeof row.state === 'string' ? JSON.parse(row.state) : row.state;
-      const context = ExecutionContext.fromJSON(state);
-      // Do not add to activeExecutions here, it's handled by executeWorkflow
-      return context;
     } catch (error) {
-      throw error;
+      this.logger.warn('Failed to ensure execution record', {
+        executionId: context.executionId,
+        workflowId: workflow.id,
+        error: error.message,
+      });
+    }
+  }
+
+  async persistExecutionResult(context, workflow, status) {
+    const supabase = require('../config/supabase');
+
+    try {
+      const completedAt = new Date().toISOString();
+      const { error } = await supabase
+        .from('executions')
+        .upsert([{
+          id: context.executionId,
+          workflow_id: workflow.id,
+          status,
+          logs: executionLogService.getLogs(context.executionId),
+          state: context.toJSON(),
+          started_at: new Date(context.startTime).toISOString(),
+          completed_at: completedAt,
+          updated_at: completedAt,
+        }], {
+          onConflict: 'id',
+        });
+
+      if (error) {
+        throw error;
+      }
+    } catch (error) {
+      this.logger.warn('Failed to persist execution result', {
+        executionId: context.executionId,
+        workflowId: workflow.id,
+        status,
+        error: error.message,
+      });
     }
   }
 
@@ -1341,20 +1511,48 @@ class DataFlowEngine {
    */
   async executeBackground(workflow, options = {}) {
     const { userId = null, triggerData = null, priority = 'normal', executionId = null } = options;
+    const queuedExecutionId = executionId || uuidv4();
 
     // Initialize queue service if not already done
     await QueueService.initialize();
 
+    try {
+      const supabase = require('../config/supabase');
+      const queuedAt = new Date().toISOString();
+      const { error } = await supabase
+        .from('executions')
+        .upsert([{
+          id: queuedExecutionId,
+          workflow_id: workflow.id,
+          status: 'queued',
+          started_at: queuedAt,
+          updated_at: queuedAt,
+        }], {
+          onConflict: 'id',
+        });
+
+      if (error) {
+        throw error;
+      }
+    } catch (error) {
+      this.logger.warn('Failed to create queued execution record', {
+        workflowId: workflow.id,
+        executionId: queuedExecutionId,
+        error: error.message,
+      });
+    }
+
     this.logger.log('Queueing workflow for background execution', {
       workflowId: workflow.id,
       priority,
+      executionId: queuedExecutionId,
     });
 
     // Add job to queue
     const job = await QueueService.addJob('workflow-execution', {
       workflow,
       userId,
-      executionId,
+      executionId: queuedExecutionId,
       triggerData,
     }, {
       priority,
@@ -1368,6 +1566,7 @@ class DataFlowEngine {
     return {
       success: true,
       jobId: job.id,
+      executionId: queuedExecutionId,
       message: 'Workflow queued for execution',
     };
   }

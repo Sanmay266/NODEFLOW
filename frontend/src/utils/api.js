@@ -51,8 +51,7 @@ class ApiClient {
         }
 
         // Handle 429 - Rate Limited with automatic retry
-        if (error.response?.status === 429 && !originalRequest._retry) {
-          originalRequest._retry = true;
+        if (error.response?.status === 429) {
           originalRequest._retryCount = (originalRequest._retryCount || 0) + 1;
 
           if (originalRequest._retryCount <= this.maxRetries) {
@@ -317,6 +316,12 @@ const apiClient = new ApiClient();
 
 // Export convenience methods
 export const api = {
+  // Generic HTTP helpers used by some legacy/shared components
+  get: (url, config = {}) => apiClient.client.get(`/api${url}`).then(r => r.data ? { data: r.data } : r),
+  post: (url, data = {}, config = {}) => apiClient.client.post(`/api${url}`, data, config).then(r => r.data ? { data: r.data } : r),
+  put: (url, data = {}, config = {}) => apiClient.client.put(`/api${url}`, data, config).then(r => r.data ? { data: r.data } : r),
+  delete: (url, config = {}) => apiClient.client.delete(`/api${url}`, config).then(r => r.data ? { data: r.data } : r),
+
   // Auth
   login: (email, password) => apiClient.login(email, password),
   register: (email, password) => apiClient.register(email, password),

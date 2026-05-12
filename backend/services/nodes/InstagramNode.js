@@ -101,7 +101,19 @@ class InstagramNode extends HttpRequestNode {
                     case 'getInsights': return this.getMediaInsights(await this.resolveExpression(this.config.mediaId, item), accessToken);
                     default: throw new Error(`Unknown media operation: ${mediaOp}`);
                 }
-            case 'story': return null; // Story operations aren't fully implemented in Graph API standard. Used for custom hooks.
+            case 'story': {
+                const storyOp = this.config.storyOperation || 'getAll';
+                switch (storyOp) {
+                    case 'getAll': return this.getStories(configuredAccountId, accessToken);
+                    case 'get': return this.getMediaDetails(
+                        await this.resolveExpression(this.config.mediaId, item), accessToken
+                    );
+                    case 'getInsights': return this.getMediaInsights(
+                        await this.resolveExpression(this.config.mediaId, item), accessToken
+                    );
+                    default: throw new Error(`Unknown story operation: ${storyOp}`);
+                }
+            }
             case 'comment':
                 const commentOp = this.config.commentOperation || 'getAll';
                 switch (commentOp) {
@@ -162,6 +174,14 @@ class InstagramNode extends HttpRequestNode {
             fields: 'instagram_business_account{id,username,name,profile_picture_url,followers_count,follows_count,media_count}',
         }, accessToken);
         return result.data;
+    }
+
+    async getStories(accountId, accessToken) {
+        if (!accountId) throw new Error('Account ID required');
+        const result = await this.apiRequest('GET', `/${accountId}/stories`, {
+            fields: 'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp',
+        }, accessToken);
+        return result.data || [];
     }
 
     async getUserMedia(accountId, accessToken) {

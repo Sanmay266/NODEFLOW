@@ -18,6 +18,7 @@ const ScheduleForm = ({ schedule, workflows, onSubmit, onCancel }) => {
   const [error, setError] = useState(null);
 
   const commonCronExpressions = [
+    { value: '* * * * *', label: 'Every 1 min' },
     { value: '*/5 * * * *', label: 'Every 5 min' },
     { value: '*/15 * * * *', label: 'Every 15 min' },
     { value: '0 * * * *', label: 'Hourly' },

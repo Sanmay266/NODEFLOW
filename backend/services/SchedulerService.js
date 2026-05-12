@@ -12,6 +12,36 @@ class SchedulerService {
     this.scheduleCache = new Map(); // userId -> schedules (in-memory cache for dev mode)
   }
 
+  normalizeScheduleRecord(schedule) {
+    return {
+      ...schedule,
+      enabled: schedule.is_active,
+      execution_count: Number(schedule.execution_count || 0),
+      next_execution: this.calculateNextExecution(schedule.cron_expression, schedule.timezone),
+    };
+  }
+
+  buildCronExpressionFromNodeConfig(config = {}) {
+    if (config.cronExpression && cron.validate(config.cronExpression)) {
+      return config.cronExpression;
+    }
+
+    const interval = Math.max(parseInt(config.interval, 10) || 1, 1);
+    const rule = config.rule || 'hours';
+
+    switch (rule) {
+      case 'minutes':
+        return interval === 1 ? '* * * * *' : `*/${Math.min(interval, 59)} * * * *`;
+      case 'days':
+        return interval === 1 ? '0 0 * * *' : `0 0 */${Math.min(interval, 31)} * *`;
+      case 'seconds':
+        return '* * * * *';
+      case 'hours':
+      default:
+        return interval === 1 ? '0 * * * *' : `0 */${Math.min(interval, 23)} * * *`;
+    }
+  }
+
   /**
    * Initialize scheduler
    */
@@ -24,7 +54,7 @@ class SchedulerService {
 
       // Schedule each task
       for (const schedule of schedules) {
-        this.scheduleWorkflow(schedule);
+        this.startScheduleTask(schedule);
       }
 
       // Start cleanup task (every hour)
@@ -96,6 +126,7 @@ class SchedulerService {
 
           // Execute workflow using background execution (creates DB record)
           const result = await this.engine.executeBackground(workflow, {
+            userId: schedule.user_id || workflow.user_id || null,
             triggerData: {
               source: 'scheduler',
               scheduleId: schedule.id,
@@ -154,6 +185,7 @@ class SchedulerService {
     try {
       return {
         id: data.id,
+        user_id: data.user_id,
         name: data.name,
         nodes: typeof data.nodes === 'string' ? JSON.parse(data.nodes) : data.nodes || [],
         connections: typeof data.connections === 'string' ? JSON.parse(data.connections) : data.connections || [],
@@ -170,11 +202,26 @@ class SchedulerService {
     const retentionDays = 30;
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
+    const cutoffISO = cutoffDate.toISOString();
 
     this.logger.log(`Running cleanup for executions older than ${retentionDays} days`);
 
-    // Logic to delete old executions from DB would go here
-    // For now just logging
+    try {
+      const supabase = require('../config/supabase');
+      const { error, count } = await supabase
+        .from('executions')
+        .delete({ count: 'exact' })
+        .lt('started_at', cutoffISO)
+        .in('status', ['completed', 'failed', 'cancelled']);
+
+      if (error) {
+        this.logger.error('Failed to cleanup old executions', error);
+      } else {
+        this.logger.log(`Cleaned up ${count || 0} old executions older than ${retentionDays} days`);
+      }
+    } catch (error) {
+      this.logger.error('Error during execution cleanup', error);
+    }
   }
 
   /**
@@ -214,6 +261,8 @@ class SchedulerService {
       const schedules = (data || []).map(schedule => ({
         ...schedule,
         workflow: schedule.workflows,
+        enabled: schedule.is_active,
+        execution_count: Number(schedule.execution_count || 0),
         next_execution: this.calculateNextExecution(schedule.cron_expression, schedule.timezone),
       }));
 
@@ -259,6 +308,7 @@ class SchedulerService {
       cron_expression,
       timezone = 'UTC',
       max_executions = null,
+      is_active = true,
     } = scheduleData;
 
     // Validate cron expression
@@ -276,9 +326,8 @@ class SchedulerService {
         name: name || 'Schedule for workflow',
         cron_expression,
         timezone,
-        is_active: true,
+        is_active,
         max_executions,
-        execution_count: 0,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       };
@@ -294,16 +343,15 @@ class SchedulerService {
         throw error;
       }
 
-      // Start the cron task
-      this.startScheduleTask(data);
+      // Start the cron task when enabled
+      if (data.is_active) {
+        this.startScheduleTask(data);
+      }
 
       // Update cache
       await this.loadUserSchedules(user_id);
 
-      return {
-        ...data,
-        next_execution: this.calculateNextExecution(data.cron_expression, data.timezone),
-      };
+      return this.normalizeScheduleRecord(data);
     } catch (error) {
       this.logger.error('Error creating schedule', error);
       throw error;
@@ -328,12 +376,21 @@ class SchedulerService {
         this.logger.log(`Triggering scheduled workflow: ${schedule.workflow_id}`);
 
         try {
-          // Check max executions before running
-          if (schedule.max_executions && schedule.execution_count >= schedule.max_executions) {
-            this.logger.log(`Schedule ${schedule.id} reached max executions (${schedule.max_executions}), disabling`);
-            await this.updateSchedule(schedule.id, { is_active: false });
-            this.removeSchedule(schedule.id);
-            return;
+          // Check max executions before running (fetch fresh count from DB to avoid stale closure value)
+          if (schedule.max_executions) {
+            const supabaseClient = require('../config/supabase');
+            const { data: freshSchedule } = await supabaseClient
+              .from('workflow_schedules')
+              .select('execution_count')
+              .eq('id', schedule.id)
+              .single();
+            const executionCount = Number(freshSchedule?.execution_count || 0);
+            if (executionCount >= schedule.max_executions) {
+              this.logger.log(`Schedule ${schedule.id} reached max executions (${schedule.max_executions}), disabling`);
+              await this.updateSchedule(schedule.id, { is_active: false });
+              this.removeSchedule(schedule.id);
+              return;
+            }
           }
 
           const workflow = await this.getWorkflowDefinition(schedule.workflow_id);
@@ -344,6 +401,7 @@ class SchedulerService {
           }
 
           await this.engine.executeBackground(workflow, {
+            userId: schedule.user_id || workflow.user_id || null,
             triggerData: {
               source: 'scheduler',
               scheduleId: schedule.id,
@@ -375,9 +433,16 @@ class SchedulerService {
     try {
       const supabase = require('../config/supabase');
 
-      await supabase.rpc('increment_schedule_execution_count', {
-        p_schedule_id: scheduleId
+      const { error } = await supabase.rpc('increment_schedule_execution_count', {
+        p_schedule_id: scheduleId,
       });
+
+      if (error) {
+        this.logger.warn('Skipping execution count increment; schema or RPC is unavailable', {
+          scheduleId,
+          error: error.message,
+        });
+      }
     } catch (error) {
       this.logger.error('Failed to increment execution count', error);
     }
@@ -426,10 +491,7 @@ class SchedulerService {
         this.removeSchedule(scheduleId);
       }
 
-      return {
-        ...data,
-        next_execution: this.calculateNextExecution(data.cron_expression, data.timezone),
-      };
+      return this.normalizeScheduleRecord(data);
     } catch (error) {
       this.logger.error('Error updating schedule', error);
       throw error;
@@ -471,7 +533,11 @@ class SchedulerService {
     try {
       if (!nodes || !Array.isArray(nodes)) return;
 
-      const scheduleNodes = nodes.filter(n => n.type === 'scheduleTrigger' || n.type === 'ScheduleTrigger');
+      const scheduleNodes = nodes.filter(n => [
+        'schedule-trigger',
+        'scheduleTrigger',
+        'ScheduleTrigger',
+      ].includes(n.type));
       const existingSchedules = await this.loadUserSchedules(userId);
       const workflowSchedules = existingSchedules.filter(s => s.workflow_id === workflowId);
 
@@ -485,9 +551,9 @@ class SchedulerService {
       for (let i = 0; i < scheduleNodes.length; i++) {
         const node = scheduleNodes[i];
         const config = node.data?.config || {};
-        const cronExpression = config.cronExpression || '0 * * * *';
+        const cronExpression = this.buildCronExpressionFromNodeConfig(config);
         const timezone = config.timezone || 'UTC';
-        const isEnabled = config.enabled !== false;
+        const isEnabled = config.enabled !== false && config.is_active !== false;
 
         let scheduleData = {
           workflow_id: workflowId,
@@ -495,7 +561,7 @@ class SchedulerService {
           name: `${workflowName} - Schedule ${i + 1}`,
           cron_expression: cronExpression,
           timezone: timezone,
-          enabled: isEnabled,
+          is_active: isEnabled,
           max_executions: config.maxExecutions || null
         };
 

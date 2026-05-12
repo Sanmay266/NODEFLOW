@@ -57,7 +57,7 @@ const LLM_PROVIDERS = [
   {
     id: 'google',
     name: 'Google (Gemini)',
-    models: ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'],
+    models: ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-pro'],
     placeholder: 'AIza...',
     description: 'Fast responses'
   },
@@ -71,7 +71,7 @@ const LLM_PROVIDERS = [
   {
     id: 'groq',
     name: 'Groq',
-    models: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'mixtral-8x7b-32768', 'gemma2-9b-it'],
+    models: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'gemma2-9b-it'],
     placeholder: 'gsk_...',
     description: 'Ultra-fast inference'
   },
@@ -205,6 +205,7 @@ const CompassPanel = ({
     if (saved === 'gemini-1.5-pro-002') return 'gemini-2.0-flash';
     if (saved === 'llama3-70b-8192') return 'llama-3.3-70b-versatile';
     if (saved === 'llama3-8b-8192') return 'llama-3.1-8b-instant';
+    if (saved === 'mixtral-8x7b-32768') return 'llama-3.3-70b-versatile';
     if (saved === 'gemma-7b-it') return 'gemma2-9b-it';
     return saved || 'gpt-3.5-turbo';
   });

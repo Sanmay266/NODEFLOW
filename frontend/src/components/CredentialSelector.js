@@ -26,8 +26,13 @@ const CredentialSelector = ({
   const [clientSecret, setClientSecret] = useState('');
   const [credentialName, setCredentialName] = useState('');
   const [showSecret, setShowSecret] = useState(false);
+  const [apiKey, setApiKey] = useState('');
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState('');
+
+  const API_KEY_PROVIDERS = [
+    'telegram', 'slack', 'discord', 'stripe', 'notion', 'airtable', 'github', 'gitlab', 'jira', 'hubspot', 'linear'
+  ];
 
   const loadCredentials = useCallback(async () => {
     try {
@@ -116,6 +121,109 @@ const CredentialSelector = ({
 
   // Setup form for BYOO
   if (showSetupForm) {
+    // If provider uses simple API key-style credentials (like Telegram), show a single-token form
+    if (API_KEY_PROVIDERS.includes(provider)) {
+      const tokenLabel = provider === 'telegram' ? 'Bot Token' : 'API Key';
+      const placeholder = provider === 'telegram' ? '123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11' : 'Enter API key';
+
+      const saveApiKey = async () => {
+        if (!apiKey.trim()) {
+          setError('Please enter the token');
+          return;
+        }
+        setConnecting(true);
+        setError('');
+        try {
+          const payload = {
+            provider,
+            name: credentialName.trim() || `${getProviderName(provider)} Account`,
+            data: provider === 'telegram' ? { botToken: apiKey.trim() } : { apiKey: apiKey.trim() }
+          };
+
+          const resp = await api.client.post('/api/credentials', payload);
+          // Refresh the credential list and select the new one
+          await loadCredentials();
+          if (resp?.data?.id && onChange) onChange(resp.data.id);
+          setShowSetupForm(false);
+        } catch (err) {
+          setError(err.response?.data?.message || err.message || 'Failed to save credential');
+        } finally {
+          setConnecting(false);
+        }
+      };
+
+      return (
+        <div className="space-y-4 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+          <div className="flex items-center justify-between">
+            <h4 className="font-medium text-gray-900 flex items-center gap-2">
+              <Key className="w-4 h-4" />
+              Connect {getProviderName(provider)} Account
+            </h4>
+            <button
+              type="button"
+              onClick={() => setShowSetupForm(false)}
+              className="text-gray-400 hover:text-gray-600 text-sm"
+            >
+              Cancel
+            </button>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Credential Name (optional)</label>
+            <input
+              type="text"
+              value={credentialName}
+              onChange={(e) => setCredentialName(e.target.value)}
+              placeholder={`My ${getProviderName(provider)} Account`}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{tokenLabel} <span className="text-red-500">*</span></label>
+            <div className="relative">
+              <input
+                type="password"
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+                placeholder={placeholder}
+                className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+              />
+            </div>
+          </div>
+
+          {error && (
+            <div className="flex items-center gap-2 text-red-600 text-sm">
+              <AlertCircle className="w-4 h-4" />
+              {error}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={saveApiKey}
+            disabled={connecting || !apiKey.trim()}
+            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-orange-500 text-white rounded-lg font-medium hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {connecting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              <>
+                <ExternalLink className="w-4 h-4" />
+                Save {getProviderName(provider)} Credential
+              </>
+            )}
+          </button>
+
+          <p className="text-xs text-gray-500 text-center">Your credential is encrypted and stored securely.</p>
+        </div>
+      );
+    }
+
+    // Fallback: existing OAuth BYOO form
     return (
       <div className="space-y-4 p-4 bg-gray-50 border border-gray-200 rounded-lg">
         <div className="flex items-center justify-between">

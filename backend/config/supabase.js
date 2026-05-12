@@ -18,7 +18,7 @@ if (!supabaseKey) {
 }
 
 // Custom fetch with timeout (Fail fast on network issues)
-// Uses process.env.SUPABASE_TIMEOUT or defaults to 5000ms
+// Uses process.env.SUPABASE_TIMEOUT or defaults to 15000ms
 const fetchWithTimeout = async (url, options = {}) => {
     // Determine which fetch to use (global or required)
     // Note: in recent Node.js, fetch is global. If not, we might need 'node-fetch'
@@ -26,7 +26,7 @@ const fetchWithTimeout = async (url, options = {}) => {
     // Since we ARE overriding execution, we must provide the fetch function.
     const fetchFn = global.fetch || require('node-fetch');
 
-    const timeoutMs = parseInt(process.env.SUPABASE_TIMEOUT || '5000');
+    const timeoutMs = parseInt(process.env.SUPABASE_TIMEOUT || '15000');
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), timeoutMs);
 

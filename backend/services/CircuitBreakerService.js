@@ -75,6 +75,11 @@ class CircuitBreaker {
       this.onSuccess();
       return result;
     } catch (error) {
+      // Stop signals are not failures and should not affect breaker state.
+      if (error.isWorkflowStopSignal) {
+        throw error;
+      }
+
       this.onFailure(error);
 
       // Try fallback if provided

@@ -242,7 +242,52 @@ router.all('/:webhookId', async (req, res) => {
     const responseMode = config.responseMode || 'immediate';
 
     const executionId = require('uuid').v4();
-    
+    const parsedConnections = typeof workflow.connections === 'string'
+      ? JSON.parse(workflow.connections || '[]')
+      : workflow.connections || [];
+    const parsedWorkflow = { id: workflow.id, nodes, connections: parsedConnections };
+    const triggerPayload = { ...webhookData, source: 'webhook', webhookId };
+    const userId = workflow.user_id || 'dev-user-123';
+
+    // 6a. responseNode mode: run synchronously so HttpResponseNode can send the reply
+    if (responseMode === 'responseNode') {
+      // Set a timeout to avoid hanging the connection if the workflow never calls HttpResponseNode
+      const responseTimeout = setTimeout(() => {
+        if (!res.headersSent) {
+          res.status(504).json({ error: 'Workflow did not respond within the allowed time' });
+        }
+      }, 30000);
+
+      engine.executeWorkflow(parsedWorkflow, {
+        executionId,
+        userId,
+        triggerData: triggerPayload,
+        webhookResponse: res, // <-- passed through to HttpResponseNode via ExecutionContext
+      }).then(async (result) => {
+        clearTimeout(responseTimeout);
+        if (!res.headersSent) {
+          // Workflow completed but HttpResponseNode never sent a response — fallback
+          res.json({ success: result.success, executionId, message: 'Workflow completed' });
+        }
+      }).catch((err) => {
+        clearTimeout(responseTimeout);
+        logger.error('responseNode workflow failed', err);
+        if (!res.headersSent) {
+          res.status(500).json({ error: 'Workflow execution failed', message: err.message });
+        }
+      });
+
+      // Audit + WS notification fire in background, response handled by node
+      await auditService.log({
+        eventType: 'workflow.execute',
+        resource: 'webhook',
+        resourceId: webhookId,
+        metadata: { workflowId: workflow.id, method, ip: req.ip, executionId, responseMode },
+      });
+      webSocketService.notifyWorkflowStarted(userId, executionId, workflow.id);
+      return; // response will be sent by HttpResponseNode or the timeout fallback
+    }
+
     // Insert execution record so it appears in the dashboard
     const { error: insertError } = await supabase
       .from('executions')
@@ -257,18 +302,10 @@ router.all('/:webhookId', async (req, res) => {
       logger.error('Failed to create execution record', insertError);
     }
 
-    const result = await engine.executeBackground({
-      id: workflow.id,
-      nodes: nodes,
-      connections: typeof workflow.connections === 'string' ? JSON.parse(workflow.connections || '[]') : workflow.connections || [],
-    }, {
-      executionId: executionId,
-      userId: workflow.user_id,
-      triggerData: {
-        ...webhookData,
-        source: 'webhook',
-        webhookId,
-      },
+    const result = await engine.executeBackground(parsedWorkflow, {
+      executionId,
+      userId,
+      triggerData: triggerPayload,
     });
 
     // 7. Audit log the webhook trigger
@@ -286,7 +323,6 @@ router.all('/:webhookId', async (req, res) => {
     });
 
     // 8. Send real-time WebSocket notification
-    const userId = workflow.user_id || 'dev-user-123';
     webSocketService.sendToUser(userId, {
       type: 'webhook_triggered',
       webhookId,

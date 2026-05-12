@@ -29,12 +29,21 @@ const ExecutionMonitor = () => {
         api.workflows.get(id),
         api.workflows.getExecutions(id)
       ]);
+      const executionItems = executionsData?.executions || executionsData || [];
       
       setWorkflow(workflowData);
-      setExecutions(executionsData);
+      setExecutions(executionItems);
       
-      if (executionsData.length > 0) {
-        setSelectedExecution(executionsData[0]);
+      if (executionItems.length > 0) {
+        setSelectedExecution((current) => {
+          if (!current) {
+            return executionItems[0];
+          }
+
+          return executionItems.find((execution) => execution.id === current.id) || executionItems[0];
+        });
+      } else {
+        setSelectedExecution(null);
       }
     } catch (error) {
       console.error('Error fetching data:', error);
@@ -48,6 +57,14 @@ const ExecutionMonitor = () => {
 
   useEffect(() => {
     fetchData();
+  }, [fetchData]);
+
+  useEffect(() => {
+    const refreshTimer = setInterval(() => {
+      fetchData();
+    }, 15000);
+
+    return () => clearInterval(refreshTimer);
   }, [fetchData]);
 
   const executeWorkflow = async () => {

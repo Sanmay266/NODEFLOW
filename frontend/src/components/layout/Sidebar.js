@@ -247,7 +247,7 @@ function Sidebar({ className = '', compassIssueCount = 0, onCompassClick, onSide
                     icon={FileText}
                     label="Workflows"
                     active={isWorkflowsActive}
-                    to="/workflows/new/designer"
+                    to="/workflows"
                     isCollapsed={isCollapsed}
 
                 />

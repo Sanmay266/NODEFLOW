@@ -262,6 +262,18 @@ class ExecutionContext {
     return this.nodeExecutionTimes.get(nodeId) || 0;
   }
 
+  // Error trigger data — populated by DataFlowEngine when a node fails so
+  // ErrorTriggerNode can read it from context.errorData
+  setErrorData(data) {
+    this.errorData = data;
+  }
+
+  // Webhook response object — set when a workflow is triggered by a webhook
+  // so HttpResponseNode can call res.send() directly
+  setWebhookResponse(res) {
+    this.webhookResponse = res;
+  }
+
   // Cost tracking
   setCost(cost) {
     this.cost = cost;
