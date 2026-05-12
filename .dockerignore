@@ -1,4 +1,19 @@
-# Dependencies
+node_modules
+npm-debug.log
+.env
+.env.*
+.git
+.github
+.vscode
+logs
+data
+frontend/build
+dist
+coverage
+tmp
+.DS_Store
+Dockerfile.dev
+docker-compose.dev.yml# Dependencies
 node_modules
 **/node_modules
 npm-debug.log*

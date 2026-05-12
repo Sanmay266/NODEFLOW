@@ -28,13 +28,13 @@ FROM node:18-alpine AS backend-builder
 
 WORKDIR /app
 
-# Install build dependencies for native modules
-RUN apk add --no-cache python3 make g++ sqlite
+# Install build dependencies for native modules (kept minimal)
+RUN apk add --no-cache python3 make g++ \
+  && mkdir -p /app/backend
 
-# Copy package files
-COPY package*.json ./
-
-# Install production dependencies only
+# Install backend production dependencies using backend/package.json
+WORKDIR /app/backend
+COPY backend/package*.json ./
 RUN npm ci --only=production
 
 # ============================================
@@ -47,8 +47,8 @@ WORKDIR /app
 # Install runtime dependencies
 RUN apk add --no-cache sqlite tini curl
 
-# Copy node_modules from builder
-COPY --from=backend-builder /app/node_modules ./node_modules
+# Copy node_modules from builder (installed under /app/backend)
+COPY --from=backend-builder /app/backend/node_modules ./node_modules
 
 # Copy package.json for npm scripts
 COPY package*.json ./
