@@ -1,0 +1,33 @@
+# Render.com Blueprint - Backend API (Split Deployment)
+# Frontend is deployed on Vercel separately
+# Deploy: Connect your GitHub repo at https://dashboard.render.com
+
+services:
+  - type: web
+    name: nodeflow-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    plan: free
+    region: oregon
+    healthCheckPath: /api/health/live
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4000"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CREDENTIAL_SECRET_KEY
+        generateValue: true
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: FRONTEND_URL
+        sync: false  # Set to your Vercel URL after deploying frontend
+      - key: API_BASE_URL
+        sync: false  # Set to this Render service URL
+      - key: LOG_LEVEL
+        value: info
